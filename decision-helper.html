@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" class="scroll-smooth">
+<html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,55 +30,94 @@
       gtag('config', 'G-6XSMN2F0PK');
     </script>
 
-    <!-- Tailwind CSS & Fonts -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
-        .glass-card {
-            background: rgba(255, 255, 255, 0.12);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-        }
-        .glass-nav {
-            background: rgba(15, 23, 42, 0.75);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-        }
-        .bg-mesh {
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
             background-color: #0f172a;
-            background-image: 
+            background-image:
                 radial-gradient(at 15% 25%, rgba(236, 72, 153, 0.28) 0px, transparent 50%),
                 radial-gradient(at 85% 20%, rgba(56, 189, 248, 0.28) 0px, transparent 50%),
                 radial-gradient(at 50% 85%, rgba(168, 85, 247, 0.25) 0px, transparent 50%);
             background-attachment: fixed;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.6;
         }
-        @keyframes popIn {
-            0% { transform: scale(0.88); opacity: 0.5; }
-            60% { transform: scale(1.04); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
+        a { color: inherit; text-decoration: none; }
+        button, input { font-family: inherit; }
+
+        /* 頂部導覽列 */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
         }
-        .pop-result { animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
-    </style>
-</head>
-<body class="bg-mesh text-slate-100 min-h-screen flex flex-col selection:bg-pink-500 selection:text-white">
+        .nav-inner {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #7dd3fc;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .back-btn:hover { background: rgba(255, 255, 255, 0.2); }
+        .tool-badge { font-size: 13px; color: #cbd5e1; font-weight: 600; }
 
-    <!-- 頂部導覽列（含回首頁連結） -->
-    <header class="sticky top-0 z-50 glass-nav">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="index.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-sm font-medium text-sky-300 transition-all">
-                <span>&larr; 回首頁</span>
-            </a>
-            <span class="text-sm font-semibold text-slate-300 tracking-wide">Hanhan Tools #01</span>
-        </div>
-    </header>
+        /* 主容器 */
+        main {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 32px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.11);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(15, 23, 42, 0.35);
+        }
 
-    <!-- 主內容區 -->
-    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        
-        <!-- 標題與說明 -->
-        <section class="text-center space-y-3">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full
+        /* 標題區 */
+        .hero { text-align: center; }
+        .pill {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: rgba(236, 72, 153, 0.18);
+            border: 1px solid rgba(244, 114, 182, 0.4);
+            color: #f9a8d4;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        h1 {
+            font-size: clamp(26px, 5vw, 36px);
+            font-weight: 800;
+            background: linear-gradient(90deg, #f9a8d4, #d8b4fe, #7dd3fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color:
