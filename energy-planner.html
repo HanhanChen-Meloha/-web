@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日能量與創作待辦小工具 - 陳莙涵 Hanhan Chen</title>
+
+    <!-- SEO & Google 搜尋結果設定 -->
+    <meta name="description" content="依目前剩餘時間與精力狀態智慧篩選最適合執行的 1～3 件任務，搭配專注倒數計時與一鍵複製清單的生活節奏規劃器。">
+    <meta name="author" content="陳莙涵 Hanhan Chen">
+
+    <!-- Open Graph 社群分享卡片設定 -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://hanhanchen-meloha.github.io/-web/energy-planner.html">
+    <meta property="og:title" content="今日能量與創作待辦小工具 - 陳莙涵 Hanhan Chen">
+    <meta property="og:description" content="依你的剩餘時間與精力等級推薦最適合當下執行的任務，克服拖延與精力透支！">
+    <meta property="og:image" content="https://hanhanchen-meloha.github.io/-web/og.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Favicon 32x32 SVG -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b6b77' stroke='%23cbd5e1' stroke-width='1.5'/%3E%3Cpath d='M5 7h10v18H5z' fill='%23b5945b'/%3E%3Cpath d='M8 9h4v14H8z' fill='%23ffffff'/%3E%3Ctext x='16' y='21' font-family='Arial,sans-serif' font-weight='bold' font-size='10' fill='%23ffffff'%3EHC%3C/text%3E%3C/svg%3E">
+
+    <!-- Google Analytics 4 (GA) 追蹤碼 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6XSMN2F0PK"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-6XSMN2F0PK');
+    </script>
+
+    <!-- Tailwind CSS & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        .glass-nav {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .bg-mesh {
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(16, 185, 129, 0.25) 0px, transparent 50%),
+                radial-gradient(at 85% 30%, rgba(56, 189, 248, 0.28) 0px, transparent 50%),
+                radial-gradient(at 50% 85%, rgba(168, 85, 247, 0.22) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+    </style>
+</head>
+<body class="bg-mesh text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+    <!-- 頂部導覽列（含回首頁連結） -->
+    <header class="sticky top-0 z-50 glass-nav">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <a href="index.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-sm font-medium text-sky-300 transition-all">
+                <span>&larr; 回首頁</span>
+            </a>
+            <span class="text-sm font-semibold text-slate-300 tracking-wide">Hanhan Tools #02</span>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        
+        <!-- 標題與說明 -->
+        <section class="text-center space-y-3">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-card text-xs text-emerald-300 border border-emerald-400/30">
+                ⚡ 創作／生活節奏與能量規劃器
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-emerald-300 via-sky-300 to-purple-300 bg-clip-text text-transparent">
+                今日能量與創作待辦小工具
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
+                事情太多不知道從哪開始？選擇你現在的「精力狀態」與「可用時間」，系統為你聚焦最適合執行的 1～3 件事。
+            </p>
+        </section>
+
+        <!-- 狀態篩選控制面板 -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 精力選擇 -->
+                <div class="space-y-2.5">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-300 block">1. 你現在的精力狀態？</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-energy="low" class="energy-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold glass-card hover:bg-white/20 transition-all cursor-pointer">
+                            🔋 低電量<br><span class="text-[11px] font-normal text-slate-400">輕鬆收尾</span>
+                        </button>
+                        <button type="button" data-energy="mid" class="energy-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/30 border border-emerald-400/50 text-white transition-all cursor-pointer">
+                            ⚡ 穩定中<br><span class="text-[11px] font-normal text-emerald-200">穩步推進</span>
+                        </button>
+                        <button type="button" data-energy="high" class="energy-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold glass-card hover:bg-white/20 transition-all cursor-pointer">
+                            🔥 滿血衝刺<br><span class="text-[11px] font-normal text-slate-400">深度創作</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 時間選擇 -->
+                <div class="space-y-2.5">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-300 block">2. 手邊有多少空檔時間？</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-time="15" class="time-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold glass-card hover:bg-white/20 transition-all cursor-pointer">
+                            ⏱️ 15 分鐘<br><span class="text-[11px] font-normal text-slate-400">零碎時間</span>
+                        </button>
+                        <button type="button" data-time="30" class="time-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/30 border border-sky-400/50 text-white transition-all cursor-pointer">
+                            ⏳ 30 分鐘<br><span class="text-[11px] font-normal text-sky-200">一個段落</span>
+                        </button>
+                        <button type="button" data-time="60" class="time-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold glass-card hover:bg-white/20 transition-all cursor-pointer">
+                            🚀 60 分鐘+<br><span class="text-[11px] font-normal text-slate-400">完整時段</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 推薦結果區塊 -->
+            <div class="pt-4 border-t border-white/15 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h2 class="text-lg font-bold text-emerald-300 flex items-center gap-2">
+                        <span>🎯 最適合你現在做的重點任務（最多推薦 3 項）</span>
+                    </h2>
+                    <button id="copy-plan-btn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-sky-200 transition-all cursor-pointer self-start sm:self-auto">
+                        📋 一鍵複製今日重點清單
+                    </button>
+                </div>
+
+                <div id="recommended-tasks" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <!-- 動態生成推薦卡片 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 專注節奏計時器 & 完整待辦管理 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- 左側 1 欄：輕量專注倒數計時器 -->
+            <section class="glass-card rounded-3xl p-6 flex flex-col items-center justify-between text-center space-y-4">
+                <div class="space-y-1">
+                    <span class="text-xs text-sky-300 font-semibold">⏳ 節奏倒數提示</span>
+                    <h3 class="text-base font-bold text-white" id="timer-task-title">選擇一項任務開始專注</h3>
+                </div>
+
+                <div class="text-4xl sm:text-5xl font-bold font-mono tracking-wider text-emerald-300 py-3" id="timer-display">
+                    25:00
+                </div>
+
+                <div class="flex gap-2 w-full">
+                    <button id="timer-toggle-btn" type="button" class="flex-1 py-3 rounded-xl bg-emerald-500/30 hover:bg-emerald-500/40 border border-emerald-400/40 text-emerald-200 font-bold text-sm transition-all cursor-pointer">
+                        ▶ 開始計時
+                    </button>
+                    <button id="timer-reset-btn" type="button" class="px-4 py-3 rounded-xl glass-card hover:bg-white/20 text-slate-300 font-semibold text-sm transition-all cursor-pointer">
+                        重設
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400">完成倒數後記得給自己喝口水休息一下！</p>
+            </section>
+
+            <!-- 右側 2 欄：我的待辦任務庫 -->
+            <section class="md:col-span-2 glass-card rounded-3xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold">📌 全部待辦任務庫（<span id="done-count">0</span>/<span id="total-count">0</span> 已完成）</h2>
+                    <button id="reset-tasks-btn" type="button" class="text-xs text-slate-400 hover:text-sky-300 underline cursor-pointer">
+                        重設範例任務
+                    </button>
+                </div>
+
+                <!-- 新增任務表單 -->
+                <form id="add-task-form" class="flex flex-col sm:flex-row gap-2">
+                    <input id="task-name-input" type="text" placeholder="輸入待辦事項（例：繪製角色三視圖草稿）" required maxlength="45" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900/60 border border-white/20 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400">
+                    <div class="flex gap-2">
+                        <select id="task-energy-select" class="px-3 py-2.5 rounded-xl bg-slate-900/80 border border-white/20 text-xs text-slate-200 focus:outline-none">
+                            <option value="low">🔋 低電量</option>
+                            <option value="mid" selected>⚡ 穩定中</option>
+                            <option value="high">🔥 滿血衝刺</option>
+                        </select>
+                        <select id="task-time-select" class="px-3 py-2.5 rounded-xl bg-slate-900/80 border border-white/20 text-xs text-slate-200 focus:outline-none">
+                            <option value="15">15分</option>
+                            <option value="30" selected>30分</option>
+                            <option value="60">60分+</option>
+                        </select>
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500/30 hover:bg-emerald-500/50 border border-emerald-400/40 text-emerald-200 font-semibold text-sm transition-all cursor-pointer">
+                            加入
+                        </button>
+                    </div>
+                </form>
+
+                <!-- 任務列表 -->
+                <ul id="all-tasks-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    <!-- 動態生成任務 -->
+                </ul>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="py-6 text-center text-xs text-slate-400 border-t border-white/10 mt-8">
+        <a href="index.html" class="text-sky-400 hover:underline">返回陳莙涵 Hanhan Chen 個人首頁</a> &middot; &copy; 2026 Hanhan Chen
+    </footer>
+
+    <script>
+        const DEFAULT_TASKS = [
+            { id: 1, title: '整理設計參考圖與靈感資料夾', energy: 'low', time: 15, done: false },
+            { id: 2, title: '回覆訊息與確認本週課堂進度', energy: 'low', time: 15, done: false },
+            { id: 3, title: '繪製角色表情草稿或線稿微調', energy: 'mid', time: 30, done: false },
+            { id: 4, title: '測試網頁手機版排版與按鈕細節', energy: 'mid', time: 30, done: false },
+            { id: 5, title: '推進專題核心關卡與互動邏輯實作', energy: 'high', time: 60, done: false },
+            { id: 6, title: '撰寫完整作品集專案說明文案', energy: 'mid', time: 30, done: false }
+        ];
+
+        const ENERGY_BADGE = {
+            low: { text: '🔋 低電量', cls: 'text-amber-300 bg-amber-500/20 border-amber-400/30' },
+            mid: { text: '⚡ 穩定中', cls: 'text-emerald-300 bg-emerald-500/20 border-emerald-400/30' },
+            high: { text: '🔥 滿血衝刺', cls: 'text-pink-300 bg-pink-500/20 border-pink-400/30' }
+        };
+
+        let tasks = JSON.parse(localStorage.getItem('hanhan_energy_tasks') || 'null') || [...DEFAULT_TASKS];
+        let selectedEnergy = 'mid';
+        let selectedTime = 30;
+
+        // 計時器狀態
+        let timerSeconds = 30 * 60;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        function saveTasks() {
+            localStorage.setItem('hanhan_energy_tasks', JSON.stringify(tasks));
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timerSeconds / 60);
+            const s = timerSeconds % 60;
+            document.getElementById('timer-display').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function setTimerMinutes(mins, taskTitle) {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            document.getElementById('timer-toggle-btn').textContent = '▶ 開始計時';
+            timerSeconds = mins * 60;
+            if (taskTitle) {
+                document.getElementById('timer-task-title').textContent = taskTitle;
+            }
+            updateTimerDisplay();
+        }
+
+        function getRecommendedTasks() {
+            const undone = tasks.filter(t => !t.done);
+            const energyRank = { low: 1, mid: 2, high: 3 };
+            const currentRank = energyRank[selectedEnergy];
+
+            // 優先匹配精力不超過目前狀態、且時間符合的任務
+            let matched = undone.filter(t => energyRank[t.energy] <= currentRank && t.time <= selectedTime);
+            if (matched.length === 0) {
+                matched = undone.filter(t => energyRank[t.energy] <= currentRank);
+            }
+            if (matched.length === 0) {
+                matched = undone;
+            }
+            return matched.slice(0, 3);
+        }
+
+        function renderAll() {
+            // 1. 渲染推薦任務卡片
+            const recContainer = document.getElementById('recommended-tasks');
+            const recommended = getRecommendedTasks();
+            recContainer.innerHTML = '';
+
+            if (recommended.length === 0) {
+                recContainer.innerHTML = `<div class="sm:col-span-3 p-6 rounded-2xl bg-white/5 border border-white/10 text-center text-sm text-emerald-300 font-medium">🎉 太棒了！目前所有待辦任務都已完成，好好休息一下吧！</div>`;
+            } else {
+                recommended.forEach(task => {
+                    const badge = ENERGY_BADGE[task.energy];
+                    const card = document.createElement('div');
+                    card.className = 'p-4 rounded-2xl bg-slate-900/60 border border-emerald-400/30 flex flex-col justify-between gap-3';
+                    card.innerHTML = `
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="px-2 py-0.5 rounded-full border ${badge.cls}">${badge.text}</span>
+                                <span class="text-slate-400">⏱️ ${task.time} 分鐘</span>
+                            </div>
+                            <p class="font-semibold text-sm text-white leading-snug">${task.title}</p>
+                        </div>
+                        <div class="flex gap-2 pt-2 border-t border-white/10">
+                            <button type="button" data-id="${task.id}" class="focus-task-btn flex-1 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold cursor-pointer">
+                                ⏳ 專注這項
+                            </button>
+                            <button type="button" data-id="${task.id}" class="complete-rec-btn px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold cursor-pointer">
+                                ✓ 完成
+                            </button>
+                        </div>
+                    `;
+                    recContainer.appendChild(card);
+                });
+            }
+
+            // 2. 渲染全部任務庫
+            const listEl = document.getElementById('all-tasks-list');
+            listEl.innerHTML = '';
+            const doneCount = tasks.filter(t => t.done).length;
+            document.getElementById('done-count').textContent = doneCount;
+            document.getElementById('total-count').textContent = tasks.length;
+
+            tasks.forEach(task => {
+                const badge = ENERGY_BADGE[task.energy];
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition-all ${task.done ? 'bg-white/5 border-white/5 opacity-60' : 'bg-white/10 border-white/15'}`;
+                li.innerHTML = `
+                    <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
+                        <input type="checkbox" data-id="${task.id}" class="toggle-task-cb w-4 h-4 accent-emerald-400 rounded cursor-pointer" ${task.done ? 'checked' : ''}>
+                        <span class="text-sm truncate ${task.done ? 'line-through text-slate-400' : 'text-slate-100'}">${task.title}</span>
+                    </label>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-full border ${badge.cls}">${badge.text}</span>
+                        <span class="text-xs text-slate-400">${task.time}m</span>
+                        <button type="button" data-id="${task.id}" class="del-task-btn text-slate-400 hover:text-pink-400 px-1.5 text-xs font-bold cursor-pointer">✕</button>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+
+            // 綁定卡片與列表事件
+            document.querySelectorAll('.focus-task-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const t = tasks.find(item => item.id === Number(btn.dataset.id));
+                    if (t) setTimerMinutes(t.time, `專注中：${t.title}`);
+                });
+            });
+
+            document.querySelectorAll('.complete-rec-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const t = tasks.find(item => item.id === Number(btn.dataset.id));
+                    if (t) {
+                        t.done = true;
+                        saveTasks();
+                        renderAll();
+                    }
+                });
+            });
+
+            document.querySelectorAll('.toggle-task-cb').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const t = tasks.find(item => item.id === Number(cb.dataset.id));
+                    if (t) {
+                        t.done = cb.checked;
+                        saveTasks();
+                        renderAll();
+                    }
+                });
+            });
+
+            document.querySelectorAll('.del-task-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tasks = tasks.filter(item => item.id !== Number(btn.dataset.id));
+                    saveTasks();
+                    renderAll();
+                });
+            });
+        }
+
+        // 精力按鈕切換
+        document.querySelectorAll('.energy-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedEnergy = btn.dataset.energy;
+                document.querySelectorAll('.energy-btn').forEach(b => {
+                    b.className = 'energy-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold glass-card hover:bg-white/20 transition-all cursor-pointer';
+                });
+                btn.className = 'energy-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/30 border border-emerald-400/50 text-white transition-all cursor-pointer';
+                renderAll();
+            });
+        });
+
+        // 時間按鈕切換
+        document.querySelectorAll('.time-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedTime = Number(btn.dataset.time);
+                document.querySelectorAll('.time-btn').forEach(b => {
+                    b.className = 'time-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold glass-card hover:bg-white/20 transition-all cursor-pointer';
+                });
+                btn.className = 'time-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/30 border border-sky-400/50 text-white transition-all cursor-pointer';
+                setTimerMinutes(selectedTime);
+                renderAll();
+            });
+        });
+
+        // 新增任務
+        document.getElementById('add-task-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('task-name-input');
+            const energyVal = document.getElementById('task-energy-select').value;
+            const timeVal = Number(document.getElementById('task-time-select').value);
+            const title = nameInput.value.trim();
+            if (!title) return;
+
+            tasks.unshift({
+                id: Date.now(),
+                title,
+                energy: energyVal,
+                time: timeVal,
+                done: false
+            });
+            nameInput.value = '';
+            saveTasks();
+            renderAll();
+        });
+
+        // 一鍵複製今日重點清單
+        document.getElementById('copy-plan-btn').addEventListener('click', async () => {
+            const rec = getRecommendedTasks();
+            const text = rec.length > 0
+                ? `【今日能量與創作重點清單】\n` + rec.map((t, i) => `${i + 1}. ${t.title}（約 ${t.time} 分鐘）`).join('\n')
+                : '今日待辦任務已全部完成！';
+            try {
+                await navigator.clipboard.writeText(text);
+                const btn = document.getElementById('copy-plan-btn');
+                btn.textContent = '✅ 已複製清單！';
+                setTimeout(() => { btn.textContent = '📋 一鍵複製今日重點清單'; }, 2000);
+            } catch (e) {
+                alert(text);
+            }
+        });
+
+        // 計時器按鈕
+        document.getElementById('timer-toggle-btn').addEventListener('click', () => {
+            const btn = document.getElementById('timer-toggle-btn');
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.textContent = '▶ 繼續計時';
+            } else {
+                isTimerRunning = true;
+                btn.textContent = '⏸ 暫停';
+                timerInterval = setInterval(() => {
+                    if (timerSeconds > 0) {
+                        timerSeconds--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        btn.textContent = '▶ 開始計時';
+                        alert('🎉 專注時段完成！起身活動一下吧！');
+                    }
+                }, 1000);
+            }
+        });
+
+        document.getElementById('timer-reset-btn').addEventListener('click', () => {
+            setTimerMinutes(selectedTime);
+        });
+
+        document.getElementById('reset-tasks-btn').addEventListener('click', () => {
+            tasks = [...DEFAULT_TASKS];
+            saveTasks();
+            renderAll();
+        });
+
+        setTimerMinutes(selectedTime);
+        renderAll();
+    </script>
+</body>
+</html>
