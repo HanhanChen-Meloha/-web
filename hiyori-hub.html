@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日和手帖｜Hiyori Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FAF6F0;
+      --card: #FFFFFF;
+      --border: #EAE2D6;
+      --text: #4A3F35;
+      --muted: #8A7B6D;
+      --matcha: #8EA88E;
+      --sakura: #E8B4B8;
+      --yuzu: #E5A96F;
+      --hanko: #C85A4B;
+      --shadow: 0 10px 26px rgba(74, 63, 53, 0.06);
+    }
+    body.dark {
+      --bg: #231F1C;
+      --card: #2F2A26;
+      --border: #463E38;
+      --text: #F3ECE3;
+      --muted: #B7AAA0;
+      --shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      transition: background .25s, color .25s;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 14px 18px; box-shadow: var(--shadow);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mascot {
+      width: 48px; height: 48px; border-radius: 16px; background: #FFF1E6; border: 2px solid var(--yuzu);
+      display: grid; place-items: center; font-size: 24px; cursor: pointer; user-select: none; transition: transform .2s;
+    }
+    .mascot:hover { transform: scale(1.06) rotate(-4deg); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg); font-size: 13px; color: var(--text); cursor: pointer; text-decoration: none;
+    }
+    .hanko {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; border: 1.5px solid var(--hanko);
+      color: var(--hanko); font-size: 12px; font-weight: 700; transform: rotate(-2deg);
+    }
+    .global-bar {
+      margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 12px 14px; box-shadow: var(--shadow);
+    }
+    input, select, textarea, button {
+      font-family: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 10px; font-size: 14px;
+    }
+    button.primary { background: var(--matcha); color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    button.sakura { background: var(--sakura); color: #3d2c2e; border: none; font-weight: 700; cursor: pointer; }
+    button { cursor: pointer; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+    .tab { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-weight: 700; }
+    .tab.active { background: var(--text); color: var(--card); border-color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px; box-shadow: var(--shadow);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; justify-content: space-between; }
+    .big-time { font-size: 36px; font-weight: 700; letter-spacing: 1px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .calc-display {
+      width: 100%; text-align: right; font-size: 28px; font-weight: 700; padding: 12px; margin-bottom: 10px;
+    }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .calc-grid.sci { grid-template-columns: repeat(5, 1fr); margin-bottom: 8px; }
+    .subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .subtabs button.active { background: var(--yuzu); color: #2b2118; border-color: var(--yuzu); font-weight: 700; }
+    .tz-row, .forecast-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
+      border-radius: 12px; background: var(--bg); margin-top: 6px; font-size: 14px;
+    }
+    .water-cups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .cup { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--border); background: var(--bg); }
+    .cup.done { background: #cfe5df; color: #23463d; border-color: var(--matcha); }
+    .sticky-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    .sticky { padding: 12px; border-radius: 16px; color: #3d332a; min-height: 92px; position: relative; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 4px; z-index: 40;
+    }
+    .bottom-nav button { background: none; border: none; font-size: 12px; padding: 4px 8px; }
+    .hidden { display: none !important; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 60; padding: 16px;
+    }
+    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 20px; max-width: 420px; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="mascot" id="mascot" title="點我打招呼">•ﻌ•</div>
+        <div>
+          <div style="font-size:20px;font-weight:700;">日和手帖｜Hiyori Hub</div>
+          <div class="muted" id="mascot-say">早安！今天也要溫柔地過生活。</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span class="pill" id="header-clock">--:--:--</span>
+        <span class="pill" id="header-weather">--°C</span>
+        <button class="pill" id="theme-btn">🌙 深色</button>
+        <button class="pill" id="settings-btn">⚙️ 模組開關</button>
+        <a class="pill" href="index.html">← 回作品集</a>
+      </div>
+    </header>
+
+    <!-- 全域時間 × 地點 × 天氣連動條 -->
+    <div class="global-bar">
+      <div>
+        <label class="muted">推算日期</label><br/>
+        <input type="date" id="sim-date" style="width:100%" />
+      </div>
+      <div>
+        <label class="muted">推算時間</label><br/>
+        <input type="time" id="sim-time" style="width:100%" />
+      </div>
+      <div>
+        <label class="muted">地點（預設台北）</label><br/>
+        <select id="sim-city" style="width:100%">
+          <option value="25.0330,121.5654,Asia/Taipei,台北">台北 (Taipei)</option>
+          <option value="35.6762,139.6503,Asia/Tokyo,東京">東京 (Tokyo)</option>
+          <option value="37.5665,126.9780,Asia/Seoul,首爾">首爾 (Seoul)</option>
+          <option value="51.5072,-0.1276,Europe/London,倫敦">倫敦 (London)</option>
+          <option value="40.7128,-74.0060,America/New_York,紐約">紐約 (New York)</option>
+          <option value="40.4168,-3.7038,Europe/Madrid,馬德里">馬德里 (Madrid)</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:end;">
+        <button class="primary" id="apply-sim-btn" style="flex:1">同步推算</button>
+        <button id="reset-now-btn">回到現在</button>
+      </div>
+    </div>
+
+    <!-- 分頁 -->
+    <div class="tabs" id="top-tabs">
+      <button class="tab active" data-tab="overview">總覽</button>
+      <button class="tab" data-tab="time">時間與曆法</button>
+      <button class="tab" data-tab="calc">計算機＆健康</button>
+      <button class="tab" data-tab="weather">天氣與穿搭</button>
+      <button class="tab" data-tab="shop">生活小舖</button>
+    </div>
+
+    <!-- 1. 總覽 -->
+    <section id="tab-overview" class="grid">
+      <div class="card">
+        <h3><span>即時時間與曆法</span><span class="hanko" id="rokuyou-badge">大安</span></h3>
+        <div class="big-time" id="ov-time">--:--:--</div>
+        <div class="muted" id="ov-date">載入中...</div>
+        <div style="margin-top:8px;font-size:14px;" id="ov-solar">節氣：冬至剛過・小寒將至</div>
+      </div>
+      <div class="card">
+        <h3><span>今日天氣與穿搭</span><span class="hanko" id="diff-badge" style="display:none">洋蔥式穿搭</span></h3>
+        <div style="font-size:28px;font-weight:700;" id="ov-weather">--°C</div>
+        <div class="muted" id="ov-weather-sub">載入天氣中...</div>
+        <div style="margin-top:10px;font-size:14px;" id="ov-outfit">穿搭建議載入中...</div>
+      </div>
+      <div class="card" data-mod="omikuji">
+        <h3><span>今日御守</span><button onclick="rerollOmikuji()">再抽一句</button></h3>
+        <p id="ov-omikuji" style="margin:6px 0;font-size:15px;"></p>
+      </div>
+      <div class="card" data-mod="memo">
+        <h3><span>一言便利貼</span></h3>
+        <textarea id="quick-memo" rows="3" style="width:100%" placeholder="寫下今天的靈感或待辦（自動保存）..."></textarea>
+      </div>
+    </section>
+
+    <!-- 2. 時間與曆法 -->
+    <section id="tab-time" class="hidden grid">
+      <div class="card">
+        <h3><span>多城市時區對照</span><button id="hour-fmt-btn">12/24H</button></h3>
+        <label class="muted">時間滑桿：<span id="scrubber-label">--:--</span></label>
+        <input type="range" id="time-scrubber" min="0" max="1439" value="515" style="width:100%" />
+        <div class="muted" style="margin-top:4px;">🟢 跨國黃金重疊參考：台北 09:00–11:00 / 東京 10:00–12:00</div>
+        <div id="tz-list"></div>
+      </div>
+      <div class="card">
+        <h3><span>日／週／月與工作日推算</span></h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input type="date" id="calc-start-date" />
+          <select id="calc-op"><option value="add">加上 (+)</option><option value="sub">減去 (-)</option></select>
+          <input type="number" id="calc-num" value="7" min="0" />
+          <select id="calc-unit"><option value="day">天</option><option value="week">星期</option><option value="month">個月</option></select>
+        </div>
+        <label style="display:flex;align-items:center;gap:6px;margin:8px 0;font-size:13px;">
+          <input type="checkbox" id="skip-weekend" /> 排除週六、週日（工作日推算）
+        </label>
+        <button class="primary" id="calc-date-btn" style="width:100%">計算目標日期</button>
+        <div id="calc-date-result" style="margin-top:10px;font-weight:700;"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+        <div class="muted">倒數／天數差計算</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+          <input type="date" id="diff-date-a" />
+          <input type="date" id="diff-date-b" />
+        </div>
+        <button id="diff-date-btn" style="width:100%;margin-top:8px;">計算相差天數</button>
+        <div id="diff-date-result" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- 3. 計算機＆健康 -->
+    <section id="tab-calc" class="hidden card">
+      <div class="subtabs">
+        <button class="active" data-sub="basic">全能計算機</button>
+        <button data-sub="bmi">BMI / 體脂 / 熱量</button>
+        <button data-sub="shopcalc">折扣 / 分帳 / 單位</button>
+        <button data-sub="health">飲水打卡 / 睡眠週期</button>
+      </div>
+
+      <div id="sub-basic" class="grid">
+        <div>
+          <input type="text" id="calc-display" class="calc-display" value="0" readonly />
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+            <button id="toggle-sci-btn">展開科學計算</button>
+            <button id="calc-clear-hist">清空紀錄</button>
+          </div>
+          <div class="calc-grid sci hidden" id="sci-keys">
+            <button onclick="sciFn('(')">(</button>
+            <button onclick="sciFn(')')">)</button>
+            <button onclick="sciFn('Math.sin(')">sin</button>
+            <button onclick="sciFn('Math.cos(')">cos</button>
+            <button onclick="sciFn('Math.tan(')">tan</button>
+            <button onclick="sciFn('Math.sqrt(')">√</button>
+            <button onclick="sciFn('**2')">x²</button>
+            <button onclick="sciFn('Math.log10(')">log</button>
+            <button onclick="sciFn('Math.PI')">π</button>
+            <button onclick="sciFn('Math.E')">e</button>
+          </div>
+          <div class="calc-grid" id="basic-keys"></div>
+        </div>
+        <div>
+          <h4 style="margin:0 0 8px;">計算歷史紀錄</h4>
+          <div id="calc-history" class="muted">尚無紀錄</div>
+        </div>
+      </div>
+
+      <div id="sub-bmi" class="hidden grid">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="bmi-sex"><option value="f">女性</option><option value="m">男性</option></select>
+          <input type="number" id="bmi-age" value="22" placeholder="年齡" />
+          <input type="number" id="bmi-h" value="160" placeholder="身高 (cm)" />
+          <input type="number" id="bmi-w" value="52" placeholder="體重 (kg)" />
+          <select id="bmi-act" style="grid-column:span 2">
+            <option value="1.2">久坐（辦公室／畫圖）</option>
+            <option value="1.375" selected>輕度活動（每週 1–3 天）</option>
+            <option value="1.55">中度活動（每週 3–5 天）</option>
+          </select>
+          <button class="primary" id="bmi-btn" style="grid-column:span 2">計算 BMI 與體脂</button>
+        </div>
+        <div id="bmi-out" class="card" style="background:var(--bg)">輸入數值後按計算</div>
+      </div>
+
+      <div id="sub-shopcalc" class="hidden grid">
+        <div class="card" style="background:var(--bg)">
+          <h4>折扣與稅金</h4>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input type="number" id="disc-price" placeholder="原價" value="1000" />
+            <input type="number" id="disc-off" placeholder="折扣 % (如 20 = 8折)" value="20" />
+            <input type="number" id="disc-tax" placeholder="稅率/運費 %" value="0" />
+            <button class="primary" id="disc-btn">計算</button>
+          </div>
+          <div id="disc-out" style="margin-top:8px;"></div>
+        </div>
+        <div class="card" style="background:var(--bg)">
+          <h4>多人分帳</h4>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input type="number" id="split-total" placeholder="總金額" value="1200" />
+            <input type="number" id="split-people" placeholder="人數" value="3" />
+            <input type="number" id="split-tip" placeholder="服務費 %" value="10" />
+            <button class="primary" id="split-btn">分帳</button>
+          </div>
+          <div id="split-out" style="margin-top:8px;"></div>
+        </div>
+        <div class="card" style="background:var(--bg)">
+          <h4>單位換算（cm ↔ inch / kg ↔ lb / °C ↔ °F）</h4>
+          <div style="display:flex;gap:8px;">
+            <input type="number" id="unit-val" value="100" style="width:110px" />
+            <select id="unit-type">
+              <option value="cm2in">cm → inch</option>
+              <option value="kg2lb">kg → lb</option>
+              <option value="c2f">°C → °F</option>
+            </select>
+            <button class="primary" id="unit-btn">換算</button>
+          </div>
+          <div id="unit-out" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div id="sub-health" class="hidden grid">
+        <div class="card" style="background:var(--bg)">
+          <h4>飲水打卡（每杯 250ml）</h4>
+          <div class="muted" id="water-goal">目標：1800 ml</div>
+          <div class="water-cups" id="water-cups"></div>
+        </div>
+        <div class="card" style="background:var(--bg)">
+          <h4>睡眠週期試算（90 分鐘＋15 分鐘入睡）</h4>
+          <input type="time" id="wake-time" value="07:30" />
+          <button class="primary" id="sleep-btn">推算入睡時間</button>
+          <div id="sleep-out" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 天氣與穿搭 -->
+    <section id="tab-weather" class="hidden grid">
+      <div class="card">
+        <h3><span>即時天氣與分層穿搭</span><span class="pill" id="w-city-label">台北</span></h3>
+        <div style="font-size:32px;font-weight:700;" id="w-main">--°C</div>
+        <div class="muted" id="w-detail">載入中...</div>
+        <div id="w-outfit-box" style="margin-top:12px;line-height:1.7;"></div>
+        <div class="muted" id="w-note" style="margin-top:8px;"></div>
+      </div>
+      <div class="card">
+        <h3>
+          <span>預報切換</span>
+          <span style="display:flex;gap:4px;">
+            <button class="pill" id="mode-hourly">逐時</button>
+            <button class="pill" id="mode-daily">7天</button>
+            <button class="pill" id="mode-16d">16天</button>
+          </span>
+        </h3>
+        <div id="forecast-list"></div>
+      </div>
+    </section>
+
+    <!-- 5. 生活小舖 -->
+    <section id="tab-shop" class="hidden grid">
+      <div class="card" data-mod="pomo">
+        <h3><span>番茄鐘專注小燈</span><span class="pill" id="pomo-count">🍅 0</span></h3>
+        <div style="font-size:40px;font-weight:700;text-align:center;margin:10px 0;" id="pomo-display">25:00</div>
+        <div style="display:flex;gap:8px;justify-content:center;">
+          <button class="primary" id="pomo-start">開始</button>
+          <button id="pomo-pause">暫停</button>
+          <button id="pomo-reset">重設</button>
+        </div>
+      </div>
+      <div class="card" data-mod="omikuji">
+        <h3><span>今日御守籤詩館</span><button class="sakura" onclick="rerollOmikuji()">抽一支籤</button></h3>
+        <p id="shop-omikuji" style="font-size:16px;line-height:1.7;"></p>
+      </div>
+      <div class="card" data-mod="memo" style="grid-column:1/-1">
+        <h3><span>和紙便利貼牆</span></h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="sticky-input" placeholder="輸入短便條..." style="flex:1;min-width:180px" />
+          <select id="sticky-color">
+            <option value="#FFF3D6">奶油</option>
+            <option value="#FCE4E6">淡櫻</option>
+            <option value="#E3EFE3">抹茶</option>
+            <option value="#FFF0D9">柚子</option>
+          </select>
+          <button class="primary" id="add-sticky-btn">貼上</button>
+        </div>
+        <div class="sticky-wall" id="sticky-wall"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 模組開關 Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal-box">
+      <h3 style="margin-top:0">模組開關設定</h3>
+      <label style="display:block;margin:8px 0"><input type="checkbox" class="mod-toggle" value="omikuji" checked /> 今日御守籤詩</label>
+      <label style="display:block;margin:8px 0"><input type="checkbox" class="mod-toggle" value="memo" checked /> 便利貼與和紙牆</label>
+      <label style="display:block;margin:8px 0"><input type="checkbox" class="mod-toggle" value="pomo" checked /> 番茄鐘專注小燈</label>
+      <button class="primary" id="close-settings-btn" style="width:100%;margin-top:12px">完成</button>
+    </div>
+  </div>
+
+  <!-- 手機底部導覽 -->
+  <nav class="bottom-nav">
+    <button onclick="switchTab('overview')">🏠 總覽</button>
+    <button onclick="switchTab('time')">🕒 時間</button>
+    <button onclick="switchTab('calc')">🧮 計算</button>
+    <button onclick="switchTab('weather')">🌤️ 天氣</button>
+    <button onclick="switchTab('shop')">🍵 小舖</button>
+  </nav>
+
+  <script>
+    const state = {
+      dark: false,
+      use12h: false,
+      simMode: false,
+      simDate: null,
+      simTime: null,
+      city: { lat: 25.0330, lon: 121.5654, tz: 'Asia/Taipei', name: '台北' },
+      calcExpr: '0',
+      calcHistory: [],
+      waterDone: 0,
+      pomoSec: 25 * 60,
+      pomoTimer: null,
+      pomoCount: 0,
+      stickies: [],
+      mods: { omikuji: true, memo: true, pomo: true }
+    };
+
+    const omikujiList = [
+      '大吉｜慢慢畫、慢慢走，今天會遇到溫柔的小驚喜。',
+      '中吉｜喝口熱茶再決定，靈感會在安靜的時候冒出來。',
+      '小吉｜把一件小事做完就夠了，你已經很棒了。',
+      '吉｜適合整理桌面與心情，出門記得帶把小傘。'
+    ];
+    const rokuyouList = ['大安', '先勝', '友引', '先負', '佛滅', '赤口'];
+
+    function loadStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('hiyori_hub_v1') || '{}');
+        if (saved.dark) { state.dark = true; document.body.classList.add('dark'); }
+        if (saved.memo !== undefined) document.getElementById('quick-memo').value = saved.memo;
+        if (saved.calcHistory) state.calcHistory = saved.calcHistory;
+        if (saved.waterDone) state.waterDone = saved.waterDone;
+        if (saved.pomoCount) state.pomoCount = saved.pomoCount;
+        if (saved.stickies) state.stickies = saved.stickies;
+        if (saved.mods) state.mods = { ...state.mods, ...saved.mods };
+      } catch (e) {}
+    }
+    function saveStorage() {
+      localStorage.setItem('hiyori_hub_v1', JSON.stringify({
+        dark: state.dark,
+        memo: document.getElementById('quick-memo').value,
+        calcHistory: state.calcHistory,
+        waterDone: state.waterDone,
+        pomoCount: state.pomoCount,
+        stickies: state.stickies,
+        mods: state.mods
+      }));
+    }
+
+    function getActiveDate() {
+      if (state.simMode && state.simDate) {
+        const [y, m, d] = state.simDate.split('-').map(Number);
+        const [hh, mm] = (state.simTime || '08:00').split(':').map(Number);
+        return new Date(y, m - 1, d, hh, mm, 0);
+      }
+      return new Date();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['overview', 'time', 'calc', 'weather', 'shop'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+    }
+    document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    function updateClocks() {
+      const now = getActiveDate();
+      const opts = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: state.use12h };
+      const tStr = now.toLocaleTimeString('zh-TW', opts);
+      const dStr = now.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+      document.getElementById('header-clock').textContent = tStr;
+      document.getElementById('ov-time').textContent = tStr;
+      document.getElementById('ov-date').textContent = `${dStr} ${state.simMode ? '（推算模式）' : '（即時）'}`;
+
+      const daySeed = now.getFullYear() * 372 + (now.getMonth() + 1) * 31 + now.getDate();
+      document.getElementById('rokuyou-badge').textContent = rokuyouList[daySeed % 6];
+
+      const cities = [
+        ['台北', 'Asia/Taipei'], ['東京', 'Asia/Tokyo'], ['首爾', 'Asia/Seoul'],
+        ['倫敦', 'Europe/London'], ['紐約', 'America/New_York'], ['馬德里', 'Europe/Madrid']
+      ];
+      document.getElementById('tz-list').innerHTML = cities.map(([name, tz]) => {
+        const s = now.toLocaleTimeString('zh-TW', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: state.use12h });
+        return `<div class="tz-row"><span>${name}</span><strong>${s}</strong></div>`;
+      }).join('');
+    }
+
+    // 計算機
+    const keys = ['AC','⌫','%','/','7','8','9','*','4','5','6','-','1','2','3','+','+/-','0','.','='];
+    const basicKeysEl = document.getElementById('basic-keys');
+    keys.forEach(k => {
+      const btn = document.createElement('button');
+      btn.textContent = k;
+      if (k === '=') btn.className = 'primary';
+      btn.onclick = () => pressKey(k);
+      basicKeysEl.appendChild(btn);
+    });
+    function renderCalc() {
+      document.getElementById('calc-display').value = state.calcExpr;
+      document.getElementById('calc-history').innerHTML = state.calcHistory.length
+        ? state.calcHistory.slice(0, 8).map(h => `<div class="tz-row" onclick="state.calcExpr='${h.res}';renderCalc()"><span>${h.expr}</span><strong>= ${h.res}</strong></div>`).join('')
+        : '尚無紀錄';
+    }
+    function pressKey(k) {
+      if (k === 'AC') state.calcExpr = '0';
+      else if (k === '⌫') state.calcExpr = state.calcExpr.length > 1 ? state.calcExpr.slice(0, -1) : '0';
+      else if (k === '+/-') state.calcExpr = state.calcExpr.startsWith('-') ? state.calcExpr.slice(1) : '-' + state.calcExpr;
+      else if (k === '=') {
+        try {
+          const expr = state.calcExpr.replace(/%/g, '/100');
+          const res = Function('"use strict";return (' + expr + ')')();
+          const clean = Number.isFinite(res) ? String(Math.round(res * 1e8) / 1e8) : 'Error';
+          state.calcHistory.unshift({ expr: state.calcExpr, res: clean });
+          state.calcExpr = clean;
+          saveStorage();
+        } catch (e) { state.calcExpr = 'Error'; }
+      } else {
+        state.calcExpr = state.calcExpr === '0' && !['.','+','-','*','/','%'].includes(k) ? k : state.calcExpr + k;
+      }
+      renderCalc();
+    }
+    function sciFn(fn) { state.calcExpr = state.calcExpr === '0' ? fn : state.calcExpr + fn; renderCalc(); }
+
+    // 子分頁切換
+    document.querySelectorAll('.subtabs button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.subtabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['basic','bmi','shopcalc','health'].forEach(s => {
+          document.getElementById('sub-' + s).classList.toggle('hidden', s !== btn.dataset.sub);
+        });
+      };
+    });
+
+    // BMI & 體脂
+    document.getElementById('bmi-btn').onclick = () => {
+      const sex = document.getElementById('bmi-sex').value;
+      const age = +document.getElementById('bmi-age').value || 22;
+      const h = (+document.getElementById('bmi-h').value || 160) / 100;
+      const w = +document.getElementById('bmi-w').value || 52;
+      const act = +document.getElementById('bmi-act').value || 1.375;
+      const bmi = +(w / (h * h)).toFixed(1);
+      const sexVal = sex === 'm' ? 1 : 0;
+      const bodyFat = +(1.2 * bmi + 0.23 * age - 5.4 - 10.8 * sexVal).toFixed(1);
+      const bmr = Math.round(sex === 'm' ? 10 * w + 625 * h - 5 * age + 5 : 10 * w + 625 * h - 5 * age - 161);
+      const tdee = Math.round(bmr * act);
+      const status = bmi < 18.5 ? '過輕' : bmi < 24 ? '正常' : bmi < 27 ? '過重' : '肥胖';
+      document.getElementById('bmi-out').innerHTML = `BMI：<strong>${bmi}</strong>（${status}）<br/>預估體脂率：<strong>${bodyFat}%</strong>（參考估值）<br/>BMR：${bmr} kcal｜TDEE：${tdee} kcal`;
+    };
+
+    // 折扣 / 分帳 / 單位
+    document.getElementById('disc-btn').onclick = () => {
+      const p = +document.getElementById('disc-price').value || 0;
+      const off = +document.getElementById('disc-off').value || 0;
+      const tax = +document.getElementById('disc-tax').value || 0;
+      const after = p * (1 - off / 100) * (1 + tax / 100);
+      document.getElementById('disc-out').textContent = `實付約 ${Math.round(after)} 元（省下 ${Math.round(p - p * (1 - off / 100))} 元）`;
+    };
+    document.getElementById('split-btn').onclick = () => {
+      const t = +document.getElementById('split-total').value || 0;
+      const n = Math.max(1, +document.getElementById('split-people').value || 1);
+      const tip = +document.getElementById('split-tip').value || 0;
+      document.getElementById('split-out').textContent = `每人約 ${Math.round((t * (1 + tip / 100)) / n)} 元`;
+    };
+    document.getElementById('unit-btn').onclick = () => {
+      const v = +document.getElementById('unit-val').value || 0;
+      const t = document.getElementById('unit-type').value;
+      const res = t === 'cm2in' ? (v / 2.54).toFixed(2) + ' in' : t === 'kg2lb' ? (v * 2.20462).toFixed(2) + ' lb' : (v * 9 / 5 + 32).toFixed(1) + ' °F';
+      document.getElementById('unit-out').textContent = res;
+    };
+
+    // 飲水 & 睡眠
+    function renderWater() {
+      const el = document.getElementById('water-cups');
+      el.innerHTML = '';
+      for (let i = 1; i <= 8; i++) {
+        const b = document.createElement('button');
+        b.className = 'cup' + (i <= state.waterDone ? ' done' : '');
+        b.textContent = i <= state.waterDone ? '💧' : i;
+        b.onclick = () => { state.waterDone = i === state.waterDone ? i - 1 : i; saveStorage(); renderWater(); };
+        el.appendChild(b);
+      }
+      document.getElementById('water-goal').textContent = `今日已喝 ${state.waterDone * 250} / 2000 ml`;
+    }
+    document.getElementById('sleep-btn').onclick = () => {
+      const [hh, mm] = document.getElementById('wake-time').value.split(':').map(Number);
+      const base = hh * 60 + mm;
+      const recs = [6, 5, 4].map(c => {
+        const mins = (base - c * 90 - 15 + 1440) % 1440;
+        return `${String(Math.floor(mins / 60)).padStart(2,'0')}:${String(mins % 60).padStart(2,'0')}`;
+      });
+      document.getElementById('sleep-out').textContent = `建議入睡：${recs.join(' / ')}`;
+    };
+
+    // 天氣與穿搭連動
+    let forecastMode = 'daily';
+    let cachedWeather = null;
+    function outfitAdvice(temp, rain, diff) {
+      let layer = temp >= 28 ? '短袖＋透氣下身，室內備薄外套' : temp >= 21 ? '薄長袖或短袖＋針織衫' : temp >= 15 ? '長袖＋針織/防風外套' : '保暖打底＋厚外套或大衣';
+      let extra = rain >= 40 ? '｜帶折疊傘' : '｜晴朗好走';
+      document.getElementById('diff-badge').style.display = diff >= 6 ? 'inline-block' : 'none';
+      return `${layer}${extra}`;
+    }
+    async function loadWeather() {
+      try {
+        const { lat, lon, tz, name } = state.city;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation_probability,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16&timezone=${encodeURIComponent(tz)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        cachedWeather = data;
+        const temp = Math.round(data.current.temperature_2m);
+        const feels = Math.round(data.current.apparent_temperature);
+        const rain = data.current.precipitation_probability ?? data.daily.precipitation_probability_max[0] ?? 0;
+        const diff = (data.daily.temperature_2m_max[0] - data.daily.temperature_2m_min[0]) || 0;
+        const advice = outfitAdvice(feels, rain, diff);
+
+        document.getElementById('header-weather').textContent = `${name} ${temp}°C`;
+        document.getElementById('ov-weather').textContent = `${temp}°C（體感 ${feels}°C）`;
+        document.getElementById('ov-weather-sub').textContent = `${name}・降雨機率 ${rain}%`;
+        document.getElementById('ov-outfit').textContent = advice;
+
+        document.getElementById('w-city-label').textContent = name;
+        document.getElementById('w-main').textContent = `${temp}°C`;
+        document.getElementById('w-detail').textContent = `體感 ${feels}°C｜風速 ${data.current.wind_speed_10m} km/h｜降雨 ${rain}%`;
+        document.getElementById('w-outfit-box').innerHTML = `<strong>穿搭建議：</strong>${advice}`;
+
+        if (state.simMode && state.simDate) {
+          const idx = data.daily.time.indexOf(state.simDate);
+          document.getElementById('w-note').textContent = idx >= 0
+            ? `推算日 ${state.simDate} 預報：${data.daily.temperature_2m_min[idx]}°C ～ ${data.daily.temperature_2m_max[idx]}°C`
+            : '所選日期超出 16 天預報上限，改以季節平均氣候參考。';
+        } else {
+          document.getElementById('w-note').textContent = '';
+        }
+        renderForecast();
+      } catch (e) {
+        document.getElementById('ov-weather-sub').textContent = '天氣資料暫時無法取得';
+      }
+    }
+    function renderForecast() {
+      if (!cachedWeather) return;
+      const el = document.getElementById('forecast-list');
+      if (forecastMode === 'hourly') {
+        el.innerHTML = cachedWeather.hourly.time.slice(0, 12).map((t, i) =>
+          `<div class="forecast-row"><span>${t.slice(11)}</span><span>${Math.round(cachedWeather.hourly.temperature_2m[i])}°C</span><span>💧 ${cachedWeather.hourly.precipitation_probability[i] ?? 0}%</span></div>`
+        ).join('');
+      } else {
+        const count = forecastMode === '16d' ? 16 : 7;
+        el.innerHTML = cachedWeather.daily.time.slice(0, count).map((d, i) =>
+          `<div class="forecast-row"><span>${d.slice(5)}</span><span>${Math.round(cachedWeather.daily.temperature_2m_min[i])}°C ~ ${Math.round(cachedWeather.daily.temperature_2m_max[i])}°C</span><span>💧 ${cachedWeather.daily.precipitation_probability_max[i] ?? 0}%</span></div>`
+        ).join('');
+      }
+    }
+
+    // 番茄鐘 & 御守 & 便利貼
+    function rerollOmikuji() {
+      const txt = omikujiList[Math.floor(Math.random() * omikujiList.length)];
+      document.getElementById('ov-omikuji').textContent = txt;
+      document.getElementById('shop-omikuji').textContent = txt;
+    }
+    function renderPomo() {
+      const m = String(Math.floor(state.pomoSec / 60)).padStart(2, '0');
+      const s = String(state.pomoSec % 60).padStart(2, '0');
+      document.getElementById('pomo-display').textContent = `${m}:${s}`;
+      document.getElementById('pomo-count').textContent = `🍅 ${state.pomoCount}`;
+    }
+    document.getElementById('pomo-start').onclick = () => {
+      if (state.pomoTimer) return;
+      state.pomoTimer = setInterval(() => {
+        if (state.pomoSec > 0) { state.pomoSec--; renderPomo(); }
+        else { clearInterval(state.pomoTimer); state.pomoTimer = null; state.pomoCount++; saveStorage(); renderPomo(); }
+      }, 1000);
+    };
+    document.getElementById('pomo-pause').onclick = () => { clearInterval(state.pomoTimer); state.pomoTimer = null; };
+    document.getElementById('pomo-reset').onclick = () => { clearInterval(state.pomoTimer); state.pomoTimer = null; state.pomoSec = 25 * 60; renderPomo(); };
+
+    function renderStickies() {
+      document.getElementById('sticky-wall').innerHTML = state.stickies.map((s, idx) =>
+        `<div class="sticky" style="background:${s.color}"><div>${s.text}</div><button style="position:absolute;top:6px;right:6px;font-size:11px" onclick="state.stickies.splice(${idx},1);saveStorage();renderStickies()">✕</button></div>`
+      ).join('');
+    }
+    document.getElementById('add-sticky-btn').onclick = () => {
+      const text = document.getElementById('sticky-input').value.trim();
+      if (!text) return;
+      state.stickies.unshift({ text, color: document.getElementById('sticky-color').value });
+      document.getElementById('sticky-input').value = '';
+      saveStorage(); renderStickies();
+    };
+
+    // 日期推算
+    document.getElementById('calc-date-btn').onclick = () => {
+      const start = new Date(document.getElementById('calc-start-date').value || new Date());
+      const op = document.getElementById('calc-op').value === 'add' ? 1 : -1;
+      const num = (+document.getElementById('calc-num').value || 0) * op;
+      const unit = document.getElementById('calc-unit').value;
+      const skip = document.getElementById('skip-weekend').checked;
+      const res = new Date(start);
+      if (unit === 'day') {
+        if (!skip) res.setDate(res.getDate() + num);
+        else {
+          let rem = Math.abs(num);
+          const dir = num >= 0 ? 1 : -1;
+          while (rem > 0) { res.setDate(res.getDate() + dir); if (res.getDay() !== 0 && res.getDay() !== 6) rem--; }
+        }
+      } else if (unit === 'week') res.setDate(res.getDate() + num * 7);
+      else res.setMonth(res.getMonth() + num);
+      document.getElementById('calc-date-result').textContent = '結果：' + res.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' });
+    };
+    document.getElementById('diff-date-btn').onclick = () => {
+      const a = new Date(document.getElementById('diff-date-a').value);
+      const b = new Date(document.getElementById('diff-date-b').value);
+      if (isNaN(a) || isNaN(b)) return;
+      const days = Math.round(Math.abs(b - a) / 86400000);
+      document.getElementById('diff-date-result').textContent = `相差 ${days} 天`;
+    };
+
+    // 全域同步與設定
+    document.getElementById('apply-sim-btn').onclick = () => {
+      state.simMode = true;
+      state.simDate = document.getElementById('sim-date').value;
+      state.simTime = document.getElementById('sim-time').value;
+      const [lat, lon, tz, name] = document.getElementById('sim-city').value.split(',');
+      state.city = { lat: +lat, lon: +lon, tz, name };
+      updateClocks(); loadWeather();
+    };
+    document.getElementById('reset-now-btn').onclick = () => {
+      state.simMode = false;
+      const now = new Date();
+      document.getElementById('sim-date').value = now.toISOString().slice(0, 10);
+      document.getElementById('sim-time').value = now.toTimeString().slice(0, 5);
+      updateClocks(); loadWeather();
+    };
+    document.getElementById('theme-btn').onclick = () => {
+      state.dark = !state.dark;
+      document.body.classList.toggle('dark', state.dark);
+      saveStorage();
+    };
+    document.getElementById('hour-fmt-btn').onclick = () => { state.use12h = !state.use12h; updateClocks(); };
+    document.getElementById('toggle-sci-btn').onclick = () => document.getElementById('sci-keys').classList.toggle('hidden');
+    document.getElementById('calc-clear-hist').onclick = () => { state.calcHistory = []; saveStorage(); renderCalc(); };
+    document.getElementById('mode-hourly').onclick = () => { forecastMode = 'hourly'; renderForecast(); };
+    document.getElementById('mode-daily').onclick = () => { forecastMode = 'daily'; renderForecast(); };
+    document.getElementById('mode-16d').onclick = () => { forecastMode = '16d'; renderForecast(); };
+    document.getElementById('quick-memo').addEventListener('input', saveStorage);
+    document.getElementById('mascot').onclick = () => {
+      const lines = ['•ﻌ• 眨眼！', '今天也辛苦了～', '記得喝水跟伸懶腰！'];
+      document.getElementById('mascot-say').textContent = lines[Math.floor(Math.random() * lines.length)];
+    };
+
+    function applyMods() {
+      document.querySelectorAll('[data-mod]').forEach(el => {
+        el.classList.toggle('hidden', !state.mods[el.dataset.mod]);
+      });
+      document.querySelectorAll('.mod-toggle').forEach(cb => cb.checked = !!state.mods[cb.value]);
+    }
+    document.getElementById('settings-btn').onclick = () => document.getElementById('settings-modal').classList.remove('hidden');
+    document.getElementById('close-settings-btn').onclick = () => {
+      document.querySelectorAll('.mod-toggle').forEach(cb => state.mods[cb.value] = cb.checked);
+      saveStorage(); applyMods();
+      document.getElementById('settings-modal').classList.add('hidden');
+    };
+
+    // 初始化
+    loadStorage();
+    const todayIso = new Date().toISOString().slice(0, 10);
+    document.getElementById('sim-date').value = todayIso;
+    document.getElementById('sim-time').value = new Date().toTimeString().slice(0, 5);
+    document.getElementById('calc-start-date').value = todayIso;
+    document.getElementById('diff-date-a').value = todayIso;
+    document.getElementById('diff-date-b').value = todayIso;
+    renderCalc(); renderWater(); renderPomo(); renderStickies(); rerollOmikuji(); applyMods();
+    updateClocks(); loadWeather();
+    setInterval(() => { if (!state.simMode) updateClocks(); }, 1000);
+  </script>
+</body>
+</html>
