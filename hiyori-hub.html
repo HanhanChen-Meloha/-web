@@ -164,8 +164,14 @@
     <section id="tab-overview" class="grid">
       <div class="card">
         <h3><span>即時時間與曆法</span><span class="hanko" id="rokuyou-badge">大安</span></h3>
+        <div class="muted">這裡（裝置時間）</div>
         <div class="big-time" id="ov-time">--:--:--</div>
         <div class="muted" id="ov-date">載入中...</div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
+          <div class="muted" id="ov-local-label">當地時間（台北）</div>
+          <div style="font-size:24px;font-weight:700;" id="ov-local-time">--:--:--</div>
+          <div class="muted" id="ov-local-date">--</div>
+        </div>
         <div style="margin-top:8px;font-size:14px;" id="ov-solar">節氣：冬至剛過・小寒將至</div>
       </div>
       <div class="card">
@@ -308,7 +314,7 @@
       <div id="sub-health" class="hidden grid">
         <div class="card" style="background:var(--bg)">
           <h4>飲水打卡（每杯 250ml）</h4>
-          <div class="muted" id="water-goal">目標：1800 ml</div>
+          <div class="muted" id="water-goal">目標：2000 ml</div>
           <div class="water-cups" id="water-cups"></div>
         </div>
         <div class="card" style="background:var(--bg)">
@@ -463,25 +469,62 @@
 
     function updateClocks() {
       const now = getActiveDate();
-      const opts = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: state.use12h };
-      const tStr = now.toLocaleTimeString('zh-TW', opts);
-      const dStr = now.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
-      document.getElementById('header-clock').textContent = tStr;
-      document.getElementById('ov-time').textContent = tStr;
-      document.getElementById('ov-date').textContent = `${dStr} ${state.simMode ? '（推算模式）' : '（即時）'}`;
+      const timeOpts = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: state.use12h };
+      const dateOpts = { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' };
 
+      // 1. 這裡（裝置所在時區）
+      const hereTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const hereTime = now.toLocaleTimeString('zh-TW', timeOpts);
+      const hereDate = now.toLocaleDateString('zh-TW', dateOpts);
+
+      // 2. 所選地點（當地時區）
+      const localTime = now.toLocaleTimeString('zh-TW', { ...timeOpts, timeZone: state.city.tz });
+      const localDate = now.toLocaleDateString('zh-TW', { ...dateOpts, timeZone: state.city.tz });
+      const isSameTz = hereTz === state.city.tz;
+
+      // 頂部狀態列：同時顯示這裡與當地
+      document.getElementById('header-clock').textContent = isSameTz
+        ? `這裡 ${hereTime}`
+        : `這裡 ${hereTime}｜${state.city.name} ${localTime}`;
+
+      // 總覽卡片
+      document.getElementById('ov-time').textContent = hereTime;
+      document.getElementById('ov-date').textContent = `${hereDate} ${state.simMode ? '（推算模式）' : '（即時）'}`;
+      document.getElementById('ov-local-label').textContent = isSameTz
+        ? `當地時間（${state.city.name}・與這裡相同）`
+        : `當地時間（${state.city.name}）`;
+      document.getElementById('ov-local-time').textContent = localTime;
+      document.getElementById('ov-local-date').textContent = localDate;
+
+      // 六曜
       const daySeed = now.getFullYear() * 372 + (now.getMonth() + 1) * 31 + now.getDate();
       document.getElementById('rokuyou-badge').textContent = rokuyouList[daySeed % 6];
 
+      // 多城市時區對照
       const cities = [
         ['台北', 'Asia/Taipei'], ['東京', 'Asia/Tokyo'], ['首爾', 'Asia/Seoul'],
         ['倫敦', 'Europe/London'], ['紐約', 'America/New_York'], ['馬德里', 'Europe/Madrid']
       ];
       document.getElementById('tz-list').innerHTML = cities.map(([name, tz]) => {
         const s = now.toLocaleTimeString('zh-TW', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: state.use12h });
-        return `<div class="tz-row"><span>${name}</span><strong>${s}</strong></div>`;
+        const d = now.toLocaleDateString('zh-TW', { timeZone: tz, month: '2-digit', day: '2-digit', weekday: 'short' });
+        const tag = tz === state.city.tz ? ' 📍當地' : (tz === hereTz ? ' 🏠這裡' : '');
+        return `<div class="tz-row"><span>${name}${tag}</span><span><span class="muted" style="margin-right:6px;">${d}</span><strong>${s}</strong></span></div>`;
       }).join('');
     }
+
+    // 時間滑桿連動
+    document.getElementById('time-scrubber').addEventListener('input', (e) => {
+      const mins = Number(e.target.value);
+      const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+      const mm = String(mins % 60).padStart(2, '0');
+      document.getElementById('scrubber-label').textContent = `${hh}:${mm}`;
+      state.simMode = true;
+      state.simDate = document.getElementById('sim-date').value || new Date().toISOString().slice(0, 10);
+      state.simTime = `${hh}:${mm}`;
+      document.getElementById('sim-time').value = state.simTime;
+      updateClocks();
+    });
 
     // 計算機
     const keys = ['AC','⌫','%','/','7','8','9','*','4','5','6','-','1','2','3','+','+/-','0','.','='];
@@ -543,232 +586,4 @@
       const bmr = Math.round(sex === 'm' ? 10 * w + 625 * h - 5 * age + 5 : 10 * w + 625 * h - 5 * age - 161);
       const tdee = Math.round(bmr * act);
       const status = bmi < 18.5 ? '過輕' : bmi < 24 ? '正常' : bmi < 27 ? '過重' : '肥胖';
-      document.getElementById('bmi-out').innerHTML = `BMI：<strong>${bmi}</strong>（${status}）<br/>預估體脂率：<strong>${bodyFat}%</strong>（參考估值）<br/>BMR：${bmr} kcal｜TDEE：${tdee} kcal`;
-    };
-
-    // 折扣 / 分帳 / 單位
-    document.getElementById('disc-btn').onclick = () => {
-      const p = +document.getElementById('disc-price').value || 0;
-      const off = +document.getElementById('disc-off').value || 0;
-      const tax = +document.getElementById('disc-tax').value || 0;
-      const after = p * (1 - off / 100) * (1 + tax / 100);
-      document.getElementById('disc-out').textContent = `實付約 ${Math.round(after)} 元（省下 ${Math.round(p - p * (1 - off / 100))} 元）`;
-    };
-    document.getElementById('split-btn').onclick = () => {
-      const t = +document.getElementById('split-total').value || 0;
-      const n = Math.max(1, +document.getElementById('split-people').value || 1);
-      const tip = +document.getElementById('split-tip').value || 0;
-      document.getElementById('split-out').textContent = `每人約 ${Math.round((t * (1 + tip / 100)) / n)} 元`;
-    };
-    document.getElementById('unit-btn').onclick = () => {
-      const v = +document.getElementById('unit-val').value || 0;
-      const t = document.getElementById('unit-type').value;
-      const res = t === 'cm2in' ? (v / 2.54).toFixed(2) + ' in' : t === 'kg2lb' ? (v * 2.20462).toFixed(2) + ' lb' : (v * 9 / 5 + 32).toFixed(1) + ' °F';
-      document.getElementById('unit-out').textContent = res;
-    };
-
-    // 飲水 & 睡眠
-    function renderWater() {
-      const el = document.getElementById('water-cups');
-      el.innerHTML = '';
-      for (let i = 1; i <= 8; i++) {
-        const b = document.createElement('button');
-        b.className = 'cup' + (i <= state.waterDone ? ' done' : '');
-        b.textContent = i <= state.waterDone ? '💧' : i;
-        b.onclick = () => { state.waterDone = i === state.waterDone ? i - 1 : i; saveStorage(); renderWater(); };
-        el.appendChild(b);
-      }
-      document.getElementById('water-goal').textContent = `今日已喝 ${state.waterDone * 250} / 2000 ml`;
-    }
-    document.getElementById('sleep-btn').onclick = () => {
-      const [hh, mm] = document.getElementById('wake-time').value.split(':').map(Number);
-      const base = hh * 60 + mm;
-      const recs = [6, 5, 4].map(c => {
-        const mins = (base - c * 90 - 15 + 1440) % 1440;
-        return `${String(Math.floor(mins / 60)).padStart(2,'0')}:${String(mins % 60).padStart(2,'0')}`;
-      });
-      document.getElementById('sleep-out').textContent = `建議入睡：${recs.join(' / ')}`;
-    };
-
-    // 天氣與穿搭連動
-    let forecastMode = 'daily';
-    let cachedWeather = null;
-    function outfitAdvice(temp, rain, diff) {
-      let layer = temp >= 28 ? '短袖＋透氣下身，室內備薄外套' : temp >= 21 ? '薄長袖或短袖＋針織衫' : temp >= 15 ? '長袖＋針織/防風外套' : '保暖打底＋厚外套或大衣';
-      let extra = rain >= 40 ? '｜帶折疊傘' : '｜晴朗好走';
-      document.getElementById('diff-badge').style.display = diff >= 6 ? 'inline-block' : 'none';
-      return `${layer}${extra}`;
-    }
-    async function loadWeather() {
-      try {
-        const { lat, lon, tz, name } = state.city;
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation_probability,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16&timezone=${encodeURIComponent(tz)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        cachedWeather = data;
-        const temp = Math.round(data.current.temperature_2m);
-        const feels = Math.round(data.current.apparent_temperature);
-        const rain = data.current.precipitation_probability ?? data.daily.precipitation_probability_max[0] ?? 0;
-        const diff = (data.daily.temperature_2m_max[0] - data.daily.temperature_2m_min[0]) || 0;
-        const advice = outfitAdvice(feels, rain, diff);
-
-        document.getElementById('header-weather').textContent = `${name} ${temp}°C`;
-        document.getElementById('ov-weather').textContent = `${temp}°C（體感 ${feels}°C）`;
-        document.getElementById('ov-weather-sub').textContent = `${name}・降雨機率 ${rain}%`;
-        document.getElementById('ov-outfit').textContent = advice;
-
-        document.getElementById('w-city-label').textContent = name;
-        document.getElementById('w-main').textContent = `${temp}°C`;
-        document.getElementById('w-detail').textContent = `體感 ${feels}°C｜風速 ${data.current.wind_speed_10m} km/h｜降雨 ${rain}%`;
-        document.getElementById('w-outfit-box').innerHTML = `<strong>穿搭建議：</strong>${advice}`;
-
-        if (state.simMode && state.simDate) {
-          const idx = data.daily.time.indexOf(state.simDate);
-          document.getElementById('w-note').textContent = idx >= 0
-            ? `推算日 ${state.simDate} 預報：${data.daily.temperature_2m_min[idx]}°C ～ ${data.daily.temperature_2m_max[idx]}°C`
-            : '所選日期超出 16 天預報上限，改以季節平均氣候參考。';
-        } else {
-          document.getElementById('w-note').textContent = '';
-        }
-        renderForecast();
-      } catch (e) {
-        document.getElementById('ov-weather-sub').textContent = '天氣資料暫時無法取得';
-      }
-    }
-    function renderForecast() {
-      if (!cachedWeather) return;
-      const el = document.getElementById('forecast-list');
-      if (forecastMode === 'hourly') {
-        el.innerHTML = cachedWeather.hourly.time.slice(0, 12).map((t, i) =>
-          `<div class="forecast-row"><span>${t.slice(11)}</span><span>${Math.round(cachedWeather.hourly.temperature_2m[i])}°C</span><span>💧 ${cachedWeather.hourly.precipitation_probability[i] ?? 0}%</span></div>`
-        ).join('');
-      } else {
-        const count = forecastMode === '16d' ? 16 : 7;
-        el.innerHTML = cachedWeather.daily.time.slice(0, count).map((d, i) =>
-          `<div class="forecast-row"><span>${d.slice(5)}</span><span>${Math.round(cachedWeather.daily.temperature_2m_min[i])}°C ~ ${Math.round(cachedWeather.daily.temperature_2m_max[i])}°C</span><span>💧 ${cachedWeather.daily.precipitation_probability_max[i] ?? 0}%</span></div>`
-        ).join('');
-      }
-    }
-
-    // 番茄鐘 & 御守 & 便利貼
-    function rerollOmikuji() {
-      const txt = omikujiList[Math.floor(Math.random() * omikujiList.length)];
-      document.getElementById('ov-omikuji').textContent = txt;
-      document.getElementById('shop-omikuji').textContent = txt;
-    }
-    function renderPomo() {
-      const m = String(Math.floor(state.pomoSec / 60)).padStart(2, '0');
-      const s = String(state.pomoSec % 60).padStart(2, '0');
-      document.getElementById('pomo-display').textContent = `${m}:${s}`;
-      document.getElementById('pomo-count').textContent = `🍅 ${state.pomoCount}`;
-    }
-    document.getElementById('pomo-start').onclick = () => {
-      if (state.pomoTimer) return;
-      state.pomoTimer = setInterval(() => {
-        if (state.pomoSec > 0) { state.pomoSec--; renderPomo(); }
-        else { clearInterval(state.pomoTimer); state.pomoTimer = null; state.pomoCount++; saveStorage(); renderPomo(); }
-      }, 1000);
-    };
-    document.getElementById('pomo-pause').onclick = () => { clearInterval(state.pomoTimer); state.pomoTimer = null; };
-    document.getElementById('pomo-reset').onclick = () => { clearInterval(state.pomoTimer); state.pomoTimer = null; state.pomoSec = 25 * 60; renderPomo(); };
-
-    function renderStickies() {
-      document.getElementById('sticky-wall').innerHTML = state.stickies.map((s, idx) =>
-        `<div class="sticky" style="background:${s.color}"><div>${s.text}</div><button style="position:absolute;top:6px;right:6px;font-size:11px" onclick="state.stickies.splice(${idx},1);saveStorage();renderStickies()">✕</button></div>`
-      ).join('');
-    }
-    document.getElementById('add-sticky-btn').onclick = () => {
-      const text = document.getElementById('sticky-input').value.trim();
-      if (!text) return;
-      state.stickies.unshift({ text, color: document.getElementById('sticky-color').value });
-      document.getElementById('sticky-input').value = '';
-      saveStorage(); renderStickies();
-    };
-
-    // 日期推算
-    document.getElementById('calc-date-btn').onclick = () => {
-      const start = new Date(document.getElementById('calc-start-date').value || new Date());
-      const op = document.getElementById('calc-op').value === 'add' ? 1 : -1;
-      const num = (+document.getElementById('calc-num').value || 0) * op;
-      const unit = document.getElementById('calc-unit').value;
-      const skip = document.getElementById('skip-weekend').checked;
-      const res = new Date(start);
-      if (unit === 'day') {
-        if (!skip) res.setDate(res.getDate() + num);
-        else {
-          let rem = Math.abs(num);
-          const dir = num >= 0 ? 1 : -1;
-          while (rem > 0) { res.setDate(res.getDate() + dir); if (res.getDay() !== 0 && res.getDay() !== 6) rem--; }
-        }
-      } else if (unit === 'week') res.setDate(res.getDate() + num * 7);
-      else res.setMonth(res.getMonth() + num);
-      document.getElementById('calc-date-result').textContent = '結果：' + res.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' });
-    };
-    document.getElementById('diff-date-btn').onclick = () => {
-      const a = new Date(document.getElementById('diff-date-a').value);
-      const b = new Date(document.getElementById('diff-date-b').value);
-      if (isNaN(a) || isNaN(b)) return;
-      const days = Math.round(Math.abs(b - a) / 86400000);
-      document.getElementById('diff-date-result').textContent = `相差 ${days} 天`;
-    };
-
-    // 全域同步與設定
-    document.getElementById('apply-sim-btn').onclick = () => {
-      state.simMode = true;
-      state.simDate = document.getElementById('sim-date').value;
-      state.simTime = document.getElementById('sim-time').value;
-      const [lat, lon, tz, name] = document.getElementById('sim-city').value.split(',');
-      state.city = { lat: +lat, lon: +lon, tz, name };
-      updateClocks(); loadWeather();
-    };
-    document.getElementById('reset-now-btn').onclick = () => {
-      state.simMode = false;
-      const now = new Date();
-      document.getElementById('sim-date').value = now.toISOString().slice(0, 10);
-      document.getElementById('sim-time').value = now.toTimeString().slice(0, 5);
-      updateClocks(); loadWeather();
-    };
-    document.getElementById('theme-btn').onclick = () => {
-      state.dark = !state.dark;
-      document.body.classList.toggle('dark', state.dark);
-      saveStorage();
-    };
-    document.getElementById('hour-fmt-btn').onclick = () => { state.use12h = !state.use12h; updateClocks(); };
-    document.getElementById('toggle-sci-btn').onclick = () => document.getElementById('sci-keys').classList.toggle('hidden');
-    document.getElementById('calc-clear-hist').onclick = () => { state.calcHistory = []; saveStorage(); renderCalc(); };
-    document.getElementById('mode-hourly').onclick = () => { forecastMode = 'hourly'; renderForecast(); };
-    document.getElementById('mode-daily').onclick = () => { forecastMode = 'daily'; renderForecast(); };
-    document.getElementById('mode-16d').onclick = () => { forecastMode = '16d'; renderForecast(); };
-    document.getElementById('quick-memo').addEventListener('input', saveStorage);
-    document.getElementById('mascot').onclick = () => {
-      const lines = ['•ﻌ• 眨眼！', '今天也辛苦了～', '記得喝水跟伸懶腰！'];
-      document.getElementById('mascot-say').textContent = lines[Math.floor(Math.random() * lines.length)];
-    };
-
-    function applyMods() {
-      document.querySelectorAll('[data-mod]').forEach(el => {
-        el.classList.toggle('hidden', !state.mods[el.dataset.mod]);
-      });
-      document.querySelectorAll('.mod-toggle').forEach(cb => cb.checked = !!state.mods[cb.value]);
-    }
-    document.getElementById('settings-btn').onclick = () => document.getElementById('settings-modal').classList.remove('hidden');
-    document.getElementById('close-settings-btn').onclick = () => {
-      document.querySelectorAll('.mod-toggle').forEach(cb => state.mods[cb.value] = cb.checked);
-      saveStorage(); applyMods();
-      document.getElementById('settings-modal').classList.add('hidden');
-    };
-
-    // 初始化
-    loadStorage();
-    const todayIso = new Date().toISOString().slice(0, 10);
-    document.getElementById('sim-date').value = todayIso;
-    document.getElementById('sim-time').value = new Date().toTimeString().slice(0, 5);
-    document.getElementById('calc-start-date').value = todayIso;
-    document.getElementById('diff-date-a').value = todayIso;
-    document.getElementById('diff-date-b').value = todayIso;
-    renderCalc(); renderWater(); renderPomo(); renderStickies(); rerollOmikuji(); applyMods();
-    updateClocks(); loadWeather();
-    setInterval(() => { if (!state.simMode) updateClocks(); }, 1000);
-  </script>
-</body>
-</html>
+      document.get
