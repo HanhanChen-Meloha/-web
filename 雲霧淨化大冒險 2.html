@@ -1,0 +1,419 @@
+<!-- ... existing code ... -->
+  <!-- 右上角音效開關與本地素材載入器（全局常駐） -->
+  <div class="fixed top-3 right-3 z-50 flex items-center gap-1.5">
+    <label id="loadAssetsLabel" title="選擇本地素材資料夾或所有圖片檔"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100/95 backdrop-blur border-2 border-amber-500 text-amber-950 font-bold text-xs sm:text-sm shadow-md hover:bg-amber-200 active:scale-95 transition cursor-pointer">
+      <span>📁</span>
+      <span class="hidden sm:inline">載入本地素材</span>
+      <span id="assetStatusBadge" class="px-1.5 py-0.5 rounded-full bg-slate-800 text-amber-200 text-[10px]">0/0</span>
+      <input id="localAssetsInput" type="file" multiple webkitdirectory directory accept="image/*" class="hidden" />
+    </label>
+    <button id="audioToggleBtn" aria-label="切換音效"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur border-2 border-sky-400 text-sky-900 font-bold text-xs sm:text-sm shadow-md hover:bg-white active:scale-95 transition">
+      <span id="audioIcon">🔊</span>
+      <span class="hidden sm:inline" id="audioText">音效開</span>
+    </button>
+  </div>
+
+  <!-- ==================== 1. 封面輪播 UI 覆蓋層 ==================== -->
+<!-- ... existing code ... -->
+  <!-- ==================== 5. 解謎系統 Modal ==================== -->
+  <div id="quizModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6">
+    <div id="quizFrameCard" class="parchment-card rounded-3xl w-full max-w-xl p-4 sm:p-6 animate-pop relative bg-cover bg-center">
+      <!-- 頂部太陽月亮徽章與題號 -->
+<!-- ... existing code ... -->
+    const COVER_SUBTITLES = [
+      '天空王國與濁之原的希望旅程',
+      '雲陽與雲月踏上雲海淨化之路',
+      '破解天氣謎題・躲避暗影獵狼',
+      '收集光之道具・重建彩虹神殿'
+    ];
+
+    /*************************************************************************
+     * 2B. 精準素材映射表 (ASSET_MAP) + 本地載入器 + 黑/白底自動去背
+     *************************************************************************/
+    const ASSET_MAP = {
+      cover1: '《雲霧淨化大冒險》封面1.jpg',
+      cover2: '《雲霧淨化大冒險》封面2.jpg',
+      cover3: '《雲霧淨化大冒險》封面3.jpg',
+      cover4: '《雲霧淨化大冒險》封面4.jpg',
+      worldview: '《雲霧淨化大冒險》世界觀.jpg',
+      stageMap: '關卡地圖.WEBP',
+      stageMapAlias: 'IMG_9245.webp',
+      s1Panorama: '關卡一全景.WEBP',
+      s1Start: '關卡一起點.WEBP',
+      s1Process: '關卡一過程背景.WEBP',
+      s1End: '關卡一終點.WEBP',
+      s2Panorama: '關卡二全景.WEBP',
+      s2Start: '關卡二起點.WEBP',
+      s2Process: '關卡二過程背景.WEBP',
+      s2End: '關卡二終點.WEBP',
+      quizFrame: '解密的框.jpg',
+      scholarRight: '解謎學者（向右）.jpg',
+      scholarLeft: '解謎學者（向左）.jpg',
+      wolfRight: '暗影獵狼（向右）.jpg',
+      wolfLeft: '暗影獵狼（向左）.jpg',
+      cloudPlatforms: '雲朵平台.PNG',
+      skyBuildings: '天空建築.jpg',
+      itemsSheet: '道具.PNG',
+      interactSheet: '互動機關.jpg',
+      hazardSheet: '污染障礙.jpg',
+      yunyang: {
+        walkRight1: ['雲陽正常走路1（向右）_3.jpg', '雲陽正常走路1（向右）_2.jpg', '雲陽正常走路1（向右）.jpg'],
+        walkRight2: ['雲陽正常走路2（向右）_3.jpg', '雲陽正常走路2（向右）_2.jpg', '雲陽正常走路2（向右）.jpg'],
+        walkLeft1: ['雲陽正常走路1（向左）_3.jpg', '雲陽正常走路1（向左）_2.jpg', '雲陽正常走路1（向左）.jpg'],
+        walkLeft2: ['雲陽正常走路2（向左）_3.jpg', '雲陽正常走路2（向左）_2.jpg', '雲陽正常走路2（向左）.jpg'],
+        idleRight: ['雲陽原地站著（向右）.jpg'],
+        idleLeft: ['雲陽原地站著（向左）.jpg'],
+        stretchRight: ['雲陽延伸向上（向右）.jpg'],
+        stretchLeft: ['雲陽延伸向上（向左）.jpg'],
+        squashRight: ['雲陽壓扁躲障礙物（向右）.jpg'],
+        squashLeft: ['雲陽壓扁躲障礙物（向左）.jpg'],
+        shrinkRight: ['雲陽縮小（向右）.jpg'],
+        shrinkLeft: ['雲陽縮小（向左）.jpg']
+      },
+      yunyue: {
+        walkRight1: ['雲月正常走路1（向右）_2.jpg', '雲月正常走路1（向右）.jpg'],
+        walkRight2: ['雲月正常走路2（向右）_2.jpg', '雲月正常走路2（向右）.jpg'],
+        walkLeft1: ['雲月正常走路1（向左）_2.jpg', '雲月正常走路1（向左）.jpg'],
+        walkLeft2: ['雲月正常走路2（向左）_2.jpg', '雲月正常走路2（向左）.jpg'],
+        idleRight: ['雲月原地站著（向右）.jpg'],
+        idleLeft: ['雲月原地站著（向左）.jpg'],
+        stretchRight: ['雲月延伸向上（向右）.jpg'],
+        stretchLeft: ['雲月延伸向上（向左）.jpg'],
+        squashRight: ['雲月壓扁躲障礙物（向右）.jpg'],
+        squashLeft: ['雲月壓扁躲障礙物（向左）.jpg'],
+        shrinkRight: ['雲月縮小（向右）.jpg'],
+        shrinkLeft: ['雲月縮小（向左）.jpg']
+      }
+    };
+
+    const BLACK_KEY_TARGETS = new Set([
+      'scholarRight', 'scholarLeft', 'wolfRight', 'wolfLeft',
+      'skyBuildings', 'interactSheet', 'hazardSheet'
+    ]);
+    const WHITE_KEY_TARGETS = new Set(['cloudPlatforms', 'itemsSheet']);
+
+    const loadedAssets = {}; // key -> HTMLImageElement | HTMLCanvasElement
+    const assetStatus = {};  // filename -> 'loaded' | 'missing'
+    const allAssetKeys = [];
+
+    function registerAllAssetKeys() {
+      Object.entries(ASSET_MAP).forEach(([k, v]) => {
+        if (typeof v === 'string') {
+          allAssetKeys.push({ key: k, names: [v], mode: modeForKey(k) });
+        } else if (v && typeof v === 'object') {
+          Object.entries(v).forEach(([subKey, arr]) => {
+            allAssetKeys.push({ key: `${k}.${subKey}`, names: arr, mode: 'black' });
+          });
+        }
+      });
+    }
+
+    function modeForKey(key) {
+      if (BLACK_KEY_TARGETS.has(key)) return 'black';
+      if (WHITE_KEY_TARGETS.has(key)) return 'white';
+      return 'none';
+    }
+
+    function applyChromaKey(img, mode) {
+      if (mode === 'none') return img;
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, c.width, c.height);
+        const px = data.data;
+        const w = c.width, h = c.height;
+        const visited = new Uint8Array(w * h);
+        const queue = [];
+
+        const isBg = (idx) => {
+          const r = px[idx], gr = px[idx + 1], b = px[idx + 2];
+          if (mode === 'black') return r < 26 && gr < 26 && b < 26;
+          return r > 236 && gr > 236 && b > 236;
+        };
+
+        // 邊緣洪水填充去背，保留內部眼睛、星星與燈籠光暈
+        for (let x = 0; x < w; x++) {
+          queue.push(x, (h - 1) * w + x);
+        }
+        for (let y = 0; y < h; y++) {
+          queue.push(y * w, y * w + (w - 1));
+        }
+        let head = 0;
+        while (head < queue.length) {
+          const p = queue[head++];
+          if (p < 0 || p >= w * h || visited[p]) continue;
+          visited[p] = 1;
+          const idx = p * 4;
+          if (!isBg(idx)) continue;
+          px[idx + 3] = 0;
+          const x = p % w, y = (p / w) | 0;
+          if (x > 0) queue.push(p - 1);
+          if (x < w - 1) queue.push(p + 1);
+          if (y > 0) queue.push(p - w);
+          if (y < h - 1) queue.push(p + w);
+        }
+
+        // 柔化邊緣雜訊
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] === 0) continue;
+          const r = px[i], gr = px[i + 1], b = px[i + 2];
+          if (mode === 'black' && r < 42 && gr < 42 && b < 42) {
+            const lum = (r + gr + b) / 3;
+            px[i + 3] = Math.min(px[i + 3], Math.round((lum / 42) * 255));
+          }
+        }
+        g.putImageData(data, 0, 0);
+        return c;
+      } catch {
+        return img;
+      }
+    }
+
+    function updateAssetBadge() {
+      const total = allAssetKeys.length;
+      const ok = allAssetKeys.filter(item => !!loadedAssets[item.key]).length;
+      const badge = document.getElementById('assetStatusBadge');
+      if (badge) {
+        badge.textContent = `${ok}/${total}`;
+        badge.className = ok === total
+          ? 'px-1.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px]'
+          : 'px-1.5 py-0.5 rounded-full bg-slate-800 text-amber-200 text-[10px]';
+      }
+      if (loadedAssets.quizFrame) {
+        const card = document.getElementById('quizFrameCard');
+        const url = loadedAssets.quizFrame.toDataURL ? loadedAssets.quizFrame.toDataURL() : loadedAssets.quizFrame.src;
+        if (card && url) card.style.backgroundImage = `linear-gradient(rgba(255,250,232,0.86), rgba(247,232,196,0.90)), url("${url}")`;
+      }
+    }
+
+    function loadAssetFromUrl(key, names, idx = 0) {
+      if (idx >= names.length) {
+        assetStatus[names[0]] = 'missing';
+        updateAssetBadge();
+        return;
+      }
+      const filename = names[idx];
+      const img = new Image();
+      img.onload = () => {
+        const mode = key.startsWith('yunyang.') || key.startsWith('yunyue.') ? 'black' : modeForKey(key);
+        loadedAssets[key] = applyChromaKey(img, mode);
+        assetStatus[filename] = 'loaded';
+        updateAssetBadge();
+      };
+      img.onerror = () => loadAssetFromUrl(key, names, idx + 1);
+      img.src = `images/${encodeURIComponent(filename)}`;
+    }
+
+    function initAssetLoader() {
+      registerAllAssetKeys();
+      allAssetKeys.forEach(item => loadAssetFromUrl(item.key, item.names, 0));
+      // stageMap 備援別名
+      const aliasImg = new Image();
+      aliasImg.onload = () => { if (!loadedAssets.stageMap) { loadedAssets.stageMap = aliasImg; updateAssetBadge(); } };
+      aliasImg.src = `images/${encodeURIComponent(ASSET_MAP.stageMapAlias)}`;
+
+      const inputEl = document.getElementById('localAssetsInput');
+      if (inputEl) {
+        inputEl.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          const byName = new Map();
+          files.forEach(f => byName.set(f.name.toLowerCase(), f));
+
+          let matched = 0;
+          allAssetKeys.forEach(item => {
+            for (const fname of item.names) {
+              const file = byName.get(fname.toLowerCase());
+              if (file) {
+                matched++;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                  const img = new Image();
+                  img.onload = () => {
+                    const mode = item.key.startsWith('yunyang.') || item.key.startsWith('yunyue.') ? 'black' : modeForKey(item.key);
+                    loadedAssets[item.key] = applyChromaKey(img, mode);
+                    assetStatus[fname] = 'loaded';
+                    updateAssetBadge();
+                  };
+                  img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                break;
+              }
+            }
+          });
+          showToast(`已匹配 ${matched} 項本地素材，自動去背載入中！`);
+        });
+      }
+    }
+
+    function drawSheetSlice(sheetKey, cols, index, dx, dy, dw, dh) {
+      const sheet = loadedAssets[sheetKey];
+      if (!sheet) return false;
+      const sw = (sheet.width || sheet.naturalWidth) / cols;
+      const sh = sheet.height || sheet.naturalHeight;
+      ctx.drawImage(sheet, index * sw, 0, sw, sh, dx, dy, dw, dh);
+      return true;
+    }
+
+    function getCharSprite(who, action, dir, isMoving, walkFrame) {
+      const dirSuffix = dir === 1 ? 'Right' : 'Left';
+      let key = `${who}.idle${dirSuffix}`;
+      if (action === 'stretch') key = `${who}.stretch${dirSuffix}`;
+      else if (action === 'squash') key = `${who}.squash${dirSuffix}`;
+      else if (action === 'shrink') key = `${who}.shrink${dirSuffix}`;
+      else if (isMoving) key = `${who}.walk${dirSuffix}${walkFrame === 0 ? '1' : '2'}`;
+      return loadedAssets[key] || null;
+    }
+
+    /*************************************************************************
+     * 3. 存檔系統 (localStorage)
+     *************************************************************************/
+// ... existing code ...
+    function drawCover() {
+      const key = `cover${coverIndex + 1}`;
+      if (loadedAssets[key]) {
+        ctx.drawImage(loadedAssets[key], 0, 0, W, H);
+        return;
+      }
+      // 天空王國（左）與濁之原（右）對比插畫
+// ... existing code ...
+    function drawIntroBg() {
+      if (loadedAssets.worldview) {
+        ctx.drawImage(loadedAssets.worldview, 0, 0, W, H);
+        return;
+      }
+      // 昏暗被污染的綿綿雲長者房間
+// ... existing code ...
+    function drawMapBg() {
+      if (loadedAssets.stageMap) {
+        ctx.drawImage(loadedAssets.stageMap, 0, 0, W, H);
+        return;
+      }
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+// ... existing code ...
+    function drawPlayBg() {
+      const groundY = H - GROUND_Y_OFFSET;
+      const bgKey = playPhase === 'panorama'
+        ? (currentStageId === 1 ? 's1Panorama' : 's2Panorama')
+        : playPhase === 'start'
+        ? (currentStageId === 1 ? 's1Start' : 's2Start')
+        : playPhase === 'goal'
+        ? (currentStageId === 1 ? 's1End' : 's2End')
+        : (currentStageId === 1 ? 's1Process' : 's2Process');
+
+      if (loadedAssets[bgKey]) {
+        const img = loadedAssets[bgKey];
+        if (playPhase === 'playing') {
+          const scrollX = -(cameraX % W);
+          ctx.drawImage(img, scrollX, 0, W, H);
+          ctx.drawImage(img, scrollX + W, 0, W, H);
+        } else {
+          ctx.drawImage(img, 0, 0, W, H);
+        }
+        return;
+      }
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+// ... existing code ...
+    function drawCharacter(x, y, who, action, dir, scale = 1) {
+      const isMoving = Math.abs(player.vx) > 20 && player.onGround && gameState === 'play';
+      const sprite = getCharSprite(who, action, dir, isMoving, player.walkFrame);
+      if (sprite) {
+        let dw = 68 * scale, dh = 86 * scale;
+        if (action === 'stretch') { dw = 62 * scale; dh = 114 * scale; }
+        else if (action === 'squash') { dw = 96 * scale; dh = 48 * scale; }
+        else if (action === 'shrink') { dw = 48 * scale; dh = 60 * scale; }
+        const bob = isMoving ? (player.walkFrame === 0 ? -3 : 2) : 0;
+        ctx.drawImage(sprite, x - dw / 2, y - dh + bob, dw, dh);
+        return;
+      }
+      ctx.save();
+      ctx.translate(x, y);
+// ... existing code ...
+    function drawScholar(sc) {
+      if (sc.state === 'gone') return;
+      const sx = sc.x - cameraX;
+      if (sx < -100 || sx > W + 100) return;
+
+      const sheetKey = sc.dir === 1 ? 'scholarRight' : 'scholarLeft';
+      if (loadedAssets[sheetKey]) {
+        let idx = 0;
+        if (sc.dir === 1) {
+          idx = sc.state === 'happy_fade' ? 1 : (sc.state === 'angry_leave' ? 2 : 0);
+        } else {
+          idx = sc.state === 'happy_fade' ? 1 : (sc.state === 'angry_leave' ? 0 : 2);
+        }
+        ctx.save();
+        if (sc.state === 'happy_fade') ctx.globalAlpha = Math.max(0, 1 - sc.timer);
+        drawSheetSlice(sheetKey, 3, idx, sx - 42, sc.y - 78, 84, 84);
+        ctx.restore();
+        return;
+      }
+
+      ctx.save();
+// ... existing code ...
+    function drawWolf(wf) {
+      const wx = wf.x - cameraX;
+      if (wx < -220 || wx > W + 220) return;
+
+      const sheetKey = wf.dir === 1 ? 'wolfRight' : 'wolfLeft';
+      if (loadedAssets[sheetKey]) {
+        let idx = 0;
+        if (wf.dir === 1) {
+          idx = wf.state === 'rage' ? 3 : (wf.state === 'alert' ? 2 : (wf.state === 'search' ? 1 : 0));
+        } else {
+          idx = wf.state === 'rage' ? 0 : (wf.state === 'alert' ? 1 : (wf.state === 'search' ? 2 : 3));
+        }
+        drawSheetSlice(sheetKey, 4, idx, wx - 64, wf.y - 52, 128, 86);
+        return;
+      }
+
+      ctx.save();
+// ... existing code ...
+      // 雲朵平台
+      platforms.forEach(p => {
+        const px = p.x - cameraX;
+        if (px + p.w < -40 || px > W + 40) return;
+        const sliceIdx = p.type === 'bounce' ? 1 : (p.type === 'moving' ? 2 : 0);
+        if (drawSheetSlice('cloudPlatforms', 3, sliceIdx, px, p.y - 10, p.w, p.h + 22)) return;
+        ctx.fillStyle = p.type === 'bounce' ? '#7dd3fc' : (p.type === 'moving' ? '#fcd34d' : '#ffffff');
+// ... existing code ...
+      // 污染障礙
+      obstacles.forEach(ob => {
+        const ox = ob.x - cameraX;
+        if (ox + ob.w < -40 || ox > W + 40) return;
+        const sliceIdx = ob.type === 'slime' ? 0 : (ob.type === 'spike' ? 1 : 2);
+        if (drawSheetSlice('hazardSheet', 4, sliceIdx, ox, ob.y - 8, ob.w, ob.h + 12)) return;
+        if (ob.type === 'slime') {
+// ... existing code ...
+      // 收集道具
+      const iconMap = { coin: '🪙', star: '⭐', crystal: '💎', drop: '💧' };
+      const sheetIdxMap = { coin: 1, star: 2, crystal: 3, drop: 4 };
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      items.forEach(it => {
+        if (it.collected) return;
+        const ix = it.x - cameraX;
+        if (ix < -40 || ix > W + 40) return;
+        const bobY = it.y + Math.sin(globalTime * 4 + it.phase) * 5;
+        if (drawSheetSlice('itemsSheet', 9, sheetIdxMap[it.type] ?? 1, ix - 22, bobY - 22, 44, 44)) return;
+        ctx.fillText(iconMap[it.type], ix, bobY);
+      });
+
+      // 解謎學者與暗影獵狼
+// ... existing code ...
+    // 啟動遊戲
+    window.onload = function () {
+      initAssetLoader();
+      setScreen('cover');
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

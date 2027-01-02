@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>雲霧淨化大冒險</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 基礎設定與字體 */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+      background: #1a243a;
+      touch-action: manipulation;
+    }
+
+    /* 閃爍與浮動動畫 */
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; text-shadow: 0 0 12px rgba(255, 240, 150, 0.9), 0 3px 6px rgba(0,0,0,0.45); }
+      50% { transform: scale(1.05); opacity: 0.72; text-shadow: 0 0 22px rgba(255, 220, 100, 1), 0 3px 6px rgba(0,0,0,0.45); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 1.8s ease-in-out infinite;
+    }
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSoft 3s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 遊戲手把按鈕質感 */
+    .pad-btn {
+      background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(226,238,255,0.88) 100%);
+      border: 2.5px solid rgba(110, 145, 200, 0.7);
+      box-shadow: 0 4px 0 rgba(70, 95, 145, 0.55), 0 6px 14px rgba(0,0,0,0.22);
+      transition: transform 0.08s, box-shadow 0.08s, background 0.12s;
+    }
+    .pad-btn:active, .pad-btn.active-press {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(70, 95, 145, 0.55), 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .pad-btn.selected {
+      background: linear-gradient(180deg, #fff5b8 0%, #ffd56b 100%);
+      border-color: #d98816;
+      box-shadow: 0 3px 0 #b86c08, 0 0 14px rgba(255, 210, 75, 0.85);
+    }
+
+    /* 解謎框羊皮紙風格 */
+    .parchment-card {
+      background: linear-gradient(180deg, #fffdf4 0%, #f9eed4 100%);
+      border: 4px solid #c99a54;
+      box-shadow: 0 0 0 3px #6b4c28, 0 18px 40px rgba(0,0,0,0.55);
+    }
+    .quiz-opt-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #f5efe0 100%);
+      border: 2.5px solid #c4a46f;
+      box-shadow: 0 3px 0 #9c7e4e;
+      transition: all 0.12s;
+    }
+    .quiz-opt-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fffbe6 0%, #ffefc2 100%);
+      border-color: #d99a26;
+      transform: translateY(-1px);
+    }
+    .quiz-opt-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #9c7e4e;
+    }
+    .quiz-opt-btn.correct {
+      background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+      border-color: #16a34a;
+      box-shadow: 0 3px 0 #15803d;
+    }
+    .quiz-opt-btn.wrong {
+      background: linear-gradient(180deg, #fee2e2 0%, #fca5a5 100%);
+      border-color: #dc2626;
+      box-shadow: 0 3px 0 #b91c1c;
+    }
+
+    /* Canvas 滿版自適應 */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- 主遊戲 Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 右上角音效開關（全局常駐） -->
+  <button id="audioToggleBtn" aria-label="切換音效"
+    class="fixed top-3 right-3 z-50 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur border-2 border-sky-400 text-sky-900 font-bold text-xs sm:text-sm shadow-md hover:bg-white active:scale-95 transition">
+    <span id="audioIcon">🔊</span>
+    <span class="hidden sm:inline" id="audioText">音效開</span>
+  </button>
+
+  <!-- ==================== 1. 封面輪播 UI 覆蓋層 ==================== -->
+  <div id="coverOverlay" class="fixed inset-0 z-20 flex flex-col items-center justify-between py-10 px-4 cursor-pointer">
+    <div class="flex flex-col items-center text-center mt-4 sm:mt-8 pointer-events-none">
+      <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/80 text-sky-800 font-bold text-xs sm:text-sm shadow mb-3 border border-sky-300">
+        <span>☀️ 雲陽</span>
+        <span class="text-purple-500">✦</span>
+        <span>🌙 雲月</span>
+      </div>
+      <h1 class="text-4xl sm:text-6xl font-black tracking-wider text-white drop-shadow-[0_5px_0_rgba(45,85,155,0.95)]"
+          style="-webkit-text-stroke: 2px #2b5494;">
+        雲霧淨化大冒險
+      </h1>
+      <p id="coverSubtitle" class="mt-2 px-4 py-1 rounded-full bg-slate-900/45 text-amber-200 font-bold text-xs sm:text-base backdrop-blur-sm">
+        天空王國與濁之原的希望旅程
+      </p>
+    </div>
+
+    <div class="flex flex-col items-center gap-3 mb-4 sm:mb-8 pointer-events-none">
+      <div class="flex gap-2" id="coverDots">
+        <span class="w-3 h-3 rounded-full bg-amber-300 border border-white shadow"></span>
+        <span class="w-3 h-3 rounded-full bg-white/50 border border-white/80"></span>
+        <span class="w-3 h-3 rounded-full bg-white/50 border border-white/80"></span>
+        <span class="w-3 h-3 rounded-full bg-white/50 border border-white/80"></span>
+      </div>
+      <div class="text-xl sm:text-2xl font-black text-amber-100 tracking-widest animate-pulse-glow">
+        點擊螢幕進入遊戲
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 世界觀與新手導覽 UI ==================== -->
+  <div id="introOverlay" class="fixed inset-0 z-30 hidden flex-col justify-end p-3 sm:p-6">
+    <div class="max-w-3xl w-full mx-auto parchment-card rounded-3xl p-4 sm:p-6 animate-pop relative">
+      <div class="flex items-center justify-between mb-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-200/80 border-2 border-amber-500 text-amber-950 font-black text-sm">
+          <span>👴</span>
+          <span id="introSpeaker">綿綿雲長者</span>
+        </div>
+        <span id="introProgress" class="text-xs sm:text-sm font-bold text-amber-800">1 / 5</span>
+      </div>
+
+      <div id="introTextBox" class="min-h-[88px] sm:min-h-[104px] text-amber-950 font-bold text-sm sm:text-lg leading-relaxed cursor-pointer py-1">
+        <!-- 動態填入對話 -->
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t-2 border-amber-300/70">
+        <button id="introPrevBtn"
+          class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-500 text-amber-900 font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
+          ◀ 上一句
+        </button>
+        <span class="text-xs text-amber-700/80 font-bold hidden sm:inline">點擊對話框換下一句・連點兩下可略過</span>
+        <div class="flex gap-2">
+          <button id="introSkipBtn"
+            class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 border-2 border-slate-400 text-slate-700 font-bold text-xs sm:text-sm transition">
+            略過
+          </button>
+          <button id="introNextBtn"
+            class="px-5 py-2 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 hover:from-sky-300 hover:to-sky-500 border-2 border-sky-800 text-white font-black text-sm shadow transition">
+            下一句 ▶
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 關卡地圖 UI ==================== -->
+  <div id="mapOverlay" class="fixed inset-0 z-30 hidden flex-col p-3 sm:p-6 overflow-y-auto">
+    <div class="max-w-4xl w-full mx-auto flex flex-col gap-4 my-auto">
+      <!-- 地圖頂部標題與總進度 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/88 backdrop-blur-md border-3 border-sky-400 rounded-3xl px-5 py-3 shadow-lg">
+        <div>
+          <h2 class="text-xl sm:text-3xl font-black text-sky-900 tracking-wide">🗺️ 天空王國 關卡地圖</h2>
+          <p class="text-xs sm:text-sm font-bold text-sky-700">通關分數需達 60 分以上，即可淨化區域並解鎖下一關！</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <div class="text-xs font-bold text-slate-600">總淨化進度</div>
+            <div id="mapTotalProgress" class="text-lg sm:text-xl font-black text-emerald-600">0%</div>
+          </div>
+          <div class="w-px h-8 bg-sky-200"></div>
+          <div class="text-right">
+            <div class="text-xs font-bold text-slate-600">收集總分</div>
+            <div id="mapTotalScore" class="text-lg sm:text-xl font-black text-amber-600">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 個關卡節點 -->
+      <div id="mapNodesContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <!-- 由 JS 動態渲染 -->
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button id="mapBackIntroBtn"
+          class="px-4 py-2 rounded-2xl bg-white/85 hover:bg-white border-2 border-sky-400 text-sky-900 font-bold text-sm shadow transition">
+          📖 重看導覽
+        </button>
+        <button id="mapResetSaveBtn"
+          class="px-3 py-2 rounded-2xl bg-rose-100/90 hover:bg-rose-200 border-2 border-rose-400 text-rose-800 font-bold text-xs shadow transition">
+          🗑️ 重置進度
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 關卡遊玩 HUD 與手把 ==================== -->
+  <div id="hudOverlay" class="fixed inset-0 z-20 hidden pointer-events-none flex-col justify-between p-2 sm:p-3">
+    <!-- 頂部 HUD -->
+    <div class="flex items-start justify-between gap-2 pr-12 sm:pr-24">
+      <!-- 左上：角色、愛心、解謎分數、題數、時間 -->
+      <div class="flex flex-wrap items-center gap-2 bg-slate-900/65 backdrop-blur-md border-2 border-sky-300/80 rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-white shadow-lg">
+        <div id="hudAvatar" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-sky-100 border-2 border-amber-300 flex items-center justify-center text-xl shadow-inner">
+          ☀️
+        </div>
+        <div class="flex flex-col leading-tight">
+          <div class="flex items-center gap-2">
+            <span id="hudCharName" class="font-black text-xs sm:text-sm text-amber-200">雲陽</span>
+            <span id="hudLives" class="text-sm sm:text-base tracking-widest">❤️❤️❤️</span>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px] sm:text-xs font-bold mt-0.5">
+            <span class="text-emerald-300">解謎: <span id="hudQuizScore">0</span>/100</span>
+            <span class="text-sky-200">第 <span id="hudQuizCount">0</span>/10 題</span>
+            <span class="text-amber-300">⏱ <span id="hudTimer">180</span>s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右上：進度條與收集品得分 -->
+      <div class="flex flex-col items-end gap-1 bg-slate-900/65 backdrop-blur-md border-2 border-sky-300/80 rounded-2xl px-3 py-1.5 text-white shadow-lg min-w-[130px] sm:min-w-[175px]">
+        <div class="flex items-center justify-between w-full text-[11px] sm:text-xs font-bold">
+          <span id="hudStageLabel" class="text-sky-200">第1關</span>
+          <span class="text-amber-300">✨ <span id="hudCollectScore">0</span></span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden border border-sky-200/50">
+          <div id="hudProgressBar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300 transition-all duration-150" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 轉場提示橫幅（全景/起點/終點） -->
+    <div id="phaseBanner" class="hidden self-center bg-slate-900/75 backdrop-blur-md border-3 border-amber-300 text-white px-6 py-2.5 rounded-full shadow-2xl pointer-events-auto cursor-pointer animate-pop">
+      <span id="phaseBannerText" class="text-base sm:text-xl font-black tracking-wider"></span>
+    </div>
+
+    <!-- 暗影獵狼警告條 -->
+    <div id="wolfWarningBanner" class="hidden self-center bg-rose-600/90 border-2 border-amber-200 text-white px-5 py-1.5 rounded-full font-black text-sm sm:text-base shadow-xl animate-bounce">
+      ⚠️ 已被暗影獵狼發現！
+    </div>
+
+    <!-- 底部固定半透明遊戲手把 -->
+    <div class="w-full flex items-end justify-between gap-2 pb-1 sm:pb-2 pointer-events-none">
+      <!-- 左側：4 個變形動作鍵 -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-row gap-1.5 sm:gap-2 pointer-events-auto bg-slate-900/35 backdrop-blur-sm p-1.5 sm:p-2 rounded-2xl border border-white/30">
+        <button data-action="walk" class="action-btn pad-btn selected rounded-xl w-14 h-12 sm:w-16 sm:h-14 flex flex-col items-center justify-center text-sky-950 font-bold">
+          <span class="text-lg sm:text-xl leading-none">🚶</span>
+          <span class="text-[10px] sm:text-[11px] mt-0.5">走路</span>
+        </button>
+        <button data-action="stretch" class="action-btn pad-btn rounded-xl w-14 h-12 sm:w-16 sm:h-14 flex flex-col items-center justify-center text-sky-950 font-bold">
+          <span class="text-lg sm:text-xl leading-none">⬆️</span>
+          <span class="text-[10px] sm:text-[11px] mt-0.5">延伸</span>
+        </button>
+        <button data-action="squash" class="action-btn pad-btn rounded-xl w-14 h-12 sm:w-16 sm:h-14 flex flex-col items-center justify-center text-sky-950 font-bold">
+          <span class="text-lg sm:text-xl leading-none">FLAT</span>
+          <span class="text-[10px] sm:text-[11px] mt-0.5">壓扁</span>
+        </button>
+        <button data-action="shrink" class="action-btn pad-btn rounded-xl w-14 h-12 sm:w-16 sm:h-14 flex flex-col items-center justify-center text-sky-950 font-bold">
+          <span class="text-lg sm:text-xl leading-none">🔹</span>
+          <span class="text-[10px] sm:text-[11px] mt-0.5">縮小</span>
+        </button>
+      </div>
+
+      <!-- 中右側：方向鍵 + 最右側角色切換鍵 -->
+      <div class="flex items-end gap-2 sm:gap-3 pointer-events-auto">
+        <!-- 方向鍵 -->
+        <div class="grid grid-cols-3 grid-rows-2 gap-1 bg-slate-900/35 backdrop-blur-sm p-1.5 sm:p-2 rounded-2xl border border-white/30">
+          <div></div>
+          <button data-dir="up" class="dir-btn pad-btn rounded-xl w-12 h-11 sm:w-14 sm:h-12 flex items-center justify-center text-lg sm:text-xl font-black text-sky-900">▲</button>
+          <div></div>
+          <button data-dir="left" class="dir-btn pad-btn rounded-xl w-12 h-11 sm:w-14 sm:h-12 flex items-center justify-center text-lg sm:text-xl font-black text-sky-900">◀</button>
+          <button data-dir="down" class="dir-btn pad-btn rounded-xl w-12 h-11 sm:w-14 sm:h-12 flex items-center justify-center text-lg sm:text-xl font-black text-sky-900">▼</button>
+          <button data-dir="right" class="dir-btn pad-btn rounded-xl w-12 h-11 sm:w-14 sm:h-12 flex items-center justify-center text-lg sm:text-xl font-black text-sky-900">▶</button>
+        </div>
+
+        <!-- 最右側：切換角色按鈕（雲陽／雲月） -->
+        <div class="flex flex-col gap-1.5 bg-slate-900/35 backdrop-blur-sm p-1.5 rounded-2xl border border-white/30">
+          <button id="switchYangBtn" class="pad-btn selected rounded-xl w-12 h-11 sm:w-14 sm:h-12 flex flex-col items-center justify-center font-bold text-amber-900">
+            <span class="text-base sm:text-lg leading-none">☀️</span>
+            <span class="text-[10px]">雲陽</span>
+          </button>
+          <button id="switchYueBtn" class="pad-btn rounded-xl w-12 h-11 sm:w-14 sm:h-12 flex flex-col items-center justify-center font-bold text-purple-900">
+            <span class="text-base sm:text-lg leading-none">🌙</span>
+            <span class="text-[10px]">雲月</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 解謎系統 Modal ==================== -->
+  <div id="quizModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="parchment-card rounded-3xl w-full max-w-xl p-4 sm:p-6 animate-pop relative">
+      <!-- 頂部太陽月亮徽章與題號 -->
+      <div class="flex items-center justify-between -mt-9 sm:-mt-11 mb-3 px-2">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-amber-300 to-orange-400 border-4 border-amber-700 flex items-center justify-center text-2xl shadow-lg">☀️</div>
+        <div class="px-5 py-1.5 rounded-full bg-gradient-to-b from-amber-100 to-amber-300 border-3 border-amber-700 text-amber-950 font-black text-base sm:text-lg shadow-md">
+          第 <span id="quizNum">1</span> 題 / 共 10 題
+        </div>
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-indigo-300 to-purple-500 border-4 border-purple-800 flex items-center justify-center text-2xl shadow-lg">🌙</div>
+      </div>
+
+      <div class="text-center mb-3">
+        <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-100 border border-emerald-500 text-emerald-800 font-bold text-xs">
+          【淨化謎題】答對分數 +10 分（時間暫停中）
+        </span>
+      </div>
+
+      <!-- 題目區 -->
+      <div class="bg-white/90 border-2 border-amber-400/80 rounded-2xl p-4 mb-4 shadow-inner min-h-[76px] flex items-center justify-center text-center">
+        <p id="quizQuestion" class="text-base sm:text-xl font-black text-amber-950 leading-snug"></p>
+      </div>
+
+      <!-- A / B / C 選項 -->
+      <div id="quizOptions" class="flex flex-col gap-2.5">
+        <!-- JS 動態生成 -->
+      </div>
+
+      <!-- 作答後回饋區（作答前隱藏） -->
+      <div id="quizFeedback" class="hidden mt-4 p-3 rounded-2xl border-2 text-center animate-pop">
+        <div id="quizFeedbackTitle" class="text-lg font-black mb-1"></div>
+        <div id="quizFeedbackAnswer" class="text-sm font-bold mb-2.5"></div>
+        <button id="quizContinueBtn"
+          class="px-6 py-2 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 border-2 border-sky-800 text-white font-black text-sm shadow hover:brightness-105 transition">
+          繼續冒險 ▶
+        </button>
+      </div>
+
+      <!-- 底部狀態 -->
+      <div class="flex items-center justify-between mt-4 pt-2 border-t-2 border-amber-300/70 text-xs sm:text-sm font-bold text-amber-900">
+        <span>目前分數：<span id="quizCurrentScore" class="text-emerald-700 font-black">0</span> / 100</span>
+        <span>過關門檻：60 分</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 結算畫面 UI ==================== -->
+  <div id="resultOverlay" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+    <div class="parchment-card rounded-3xl w-full max-w-md p-6 text-center animate-pop">
+      <div id="resultEmoji" class="text-5xl mb-2">🎉</div>
+      <h2 id="resultTitle" class="text-2xl sm:text-3xl font-black text-amber-950 mb-1">關卡結算</h2>
+      <div id="resultRatingBadge" class="inline-block px-5 py-1.5 rounded-full font-black text-lg sm:text-xl mb-4 border-2">
+        及格
+      </div>
+
+      <div class="bg-white/85 border-2 border-amber-300 rounded-2xl p-4 mb-5 grid grid-cols-2 gap-3 text-left text-sm font-bold text-amber-950">
+        <div>解謎得分：<span id="resQuizScore" class="font-black text-emerald-700">0</span> / 100</div>
+        <div>答對題數：<span id="resCorrectCount" class="font-black text-sky-700">0</span> / 10</div>
+        <div>收集得分：<span id="resCollectScore" class="font-black text-amber-600">0</span></div>
+        <div>剩餘生命：<span id="resLives" class="font-black text-rose-600">3</span> / 3</div>
+      </div>
+
+      <p id="resultReason" class="text-xs sm:text-sm font-bold text-amber-800 mb-4"></p>
+
+      <div class="flex flex-wrap justify-center gap-2.5">
+        <button id="resRetryBtn"
+          class="px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-amber-800 text-amber-950 font-black text-sm shadow transition hover:brightness-105">
+          🔄 重新挑戰
+        </button>
+        <button id="resMapBtn"
+          class="px-5 py-2.5 rounded-2xl bg-gradient-to-b from-slate-100 to-slate-300 border-2 border-slate-600 text-slate-800 font-black text-sm shadow transition hover:brightness-105">
+          🗺️ 返回地圖
+        </button>
+        <button id="resNextBtn"
+          class="hidden px-5 py-2.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-2 border-emerald-900 text-white font-black text-sm shadow transition hover:brightness-105">
+          前往下一關 ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量訊息吐司（取代 alert） -->
+  <div id="toastMsg" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2 rounded-full bg-slate-900/85 text-amber-200 border-2 border-amber-400 font-bold text-sm shadow-xl pointer-events-none"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. Web Audio API 輕量音效系統（免外部音效檔）
+     *************************************************************************/
+    const Sound = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12, slideTo = null) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+      click() { this.playTone(520, 'triangle', 0.06, 0.09, 680); },
+      jump() { this.playTone(300, 'sine', 0.16, 0.11, 620); },
+      bounce() { this.playTone(260, 'triangle', 0.24, 0.14, 780); },
+      collect() {
+        this.playTone(660, 'sine', 0.08, 0.11, 880);
+        setTimeout(() => this.playTone(990, 'sine', 0.12, 0.09), 55);
+      },
+      correct() {
+        this.playTone(523, 'triangle', 0.12, 0.12);
+        setTimeout(() => this.playTone(659, 'triangle', 0.12, 0.12), 90);
+        setTimeout(() => this.playTone(784, 'triangle', 0.22, 0.14), 180);
+      },
+      wrong() {
+        this.playTone(280, 'sawtooth', 0.16, 0.09, 210);
+        setTimeout(() => this.playTone(200, 'sawtooth', 0.24, 0.1, 140), 130);
+      },
+      hurt() {
+        this.playTone(220, 'sawtooth', 0.25, 0.13, 95);
+      },
+      win() {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.12), i * 110);
+        });
+      }
+    };
+
+    /*************************************************************************
+     * 2. 遊戲常數、題庫與關卡資料
+     *************************************************************************/
+    const STORAGE_KEY = 'cloud_purify_adventure_save_v1';
+
+    const STAGE_LIST = [
+      { id: 1, name: '雲織聚落', theme: 'day', desc: '晴空雲海石台與彩虹風車村' },
+      { id: 2, name: '迷霧吊橋', theme: 'dusk', desc: '紫星晚霞與浮空吊橋試煉' },
+      { id: 3, name: '濁原深谷', theme: 'locked', desc: '尚未開放的深谷區域' },
+      { id: 4, name: '濁之原深淵', theme: 'locked', desc: '尚未開放的暗影深淵' },
+      { id: 5, name: '天空神殿', theme: 'locked', desc: '尚未開放的最終神殿' }
+    ];
+
+    const INTRO_DIALOGS = [
+      '天空王國的綿綿雲人擅長變幻身形，但污染正由「濁之原」不斷散布，唯獨你們兄妹「雲陽」與「雲月」擁有淨化力量。',
+      '每關共有 10 題解謎、一題 10 分（滿分 100）。50 分以下（含 50）未過關；60 分及格、70 分好棒、80 分 Good、90 分佩服、100 分無敵！',
+      '你們共有 3 條生命。遇到「暗影獵狼」探照燈時務必躲開，前兩次會警告扣命，最後一條命被抓到會狂暴結束遊戲！「解謎學者」則會暫停時間出題，答對消失、答錯發怒離開。',
+      '操作方式：左邊按鈕切換動作（走路、延伸、壓扁、縮小），按了會一直維持直到改動作；右邊方向鍵移動與跳躍；最旁邊可隨時切換操控「雲陽」或「雲月」！（也支援鍵盤 WASD／方向鍵）',
+      '沿途記得收集太陽幣(+5)、星星(+4)、紫水晶(+3)、淨化水滴(+2)，善用彈跳雲、升降平台避開污染黏液、毒刺與低矮障礙。出發吧，淨化天空王國！'
+    ];
+
+    const QUIZ_BANK = {
+      1: [
+        { q: '天空中飄著白白軟軟、像棉花糖一樣的東西叫什麼？', opts: ['雲', '露水', '霜'], ans: 0 },
+        { q: '下雨時，水滴從天上落下來之前，通常會先聚集在哪裡？', opts: ['彩虹裡', '雲朵裡', '星星裡'], ans: 1 },
+        { q: '太陽出來、幾乎沒有雲朵遮蔽的天氣叫什麼？', opts: ['陰天', '晴天', '霧天'], ans: 1 },
+        { q: '天上雲很多、遮住太陽但還沒下雨，通常叫什麼？', opts: ['晴天', '陰天', '下雪'], ans: 1 },
+        { q: '打雷閃電伴隨大雨的天氣叫什麼？', opts: ['雷雨', '微風', '毛毛雨'], ans: 0 },
+        { q: '下雨後，如果對著太陽的方向看，有時會在天上看到什麼？', opts: ['彩虹', '隕石', '銀河'], ans: 0 },
+        { q: '空氣流動形成我們感覺得到的氣流，叫做什麼？', opts: ['風', '霧', '冰'], ans: 0 },
+        { q: '氣溫降到 0℃ 以下，水氣結成白色冰晶落下來是哪種天氣？', opts: ['下雨', '下雪', '起霧'], ans: 1 },
+        { q: '靠近地面的空氣中有很多小水滴，讓遠處看起來白茫茫、看不清楚，這叫什麼？', opts: ['起霧', '刮風', '閃電'], ans: 0 },
+        { q: '下列哪一種最常拿來測量「氣溫」？', opts: ['溫度計', '指南針', '碼表'], ans: 0 }
+      ],
+      2: [
+        { q: '下列哪一種工具最適合用來「擋雨」？', opts: ['雨傘', '墨鏡', '圍巾'], ans: 0 },
+        { q: '夏天大太陽、天氣很熱時，出門通常會建議怎麼做？', opts: ['穿厚羽絨衣', '注意防曬與補充水分', '關窗不開冷氣也不通風'], ans: 1 },
+        { q: '「微風」通常給人什麼樣的感覺？', opts: ['輕輕涼涼的', '吹得樹枝狂晃', '完全沒有空氣'], ans: 0 },
+        { q: '颱風來襲時，通常會伴隨哪兩種現象？', opts: ['強風與豪雨', '降雪與極光', '乾燥與無雲'], ans: 0 },
+        { q: '冬天氣溫很低、寒流來時，最適合穿哪一種衣物保暖？', opts: ['背心短褲', '外套或羽絨衣', '涼鞋泳衣'], ans: 1 },
+        { q: '如果氣象預報說「降雨機率 80%」，代表什麼意思？', opts: ['下雨的可能性很高', '一定會下冰雹', '全天都會出大太陽'], ans: 0 },
+        { q: '早晨在草葉或花瓣上看到亮晶晶的小水珠，通常叫什麼？', opts: ['露水', '沙塵', '煙霧'], ans: 0 },
+        { q: '打雷和閃電通常哪一個會先被我們感覺到？', opts: ['閃電（光）', '雷聲', '兩者一定完全同時'], ans: 0 },
+        { q: '下列哪一種不是常見的天氣現象？', opts: ['陣雨', '地震', '強風'], ans: 1 },
+        { q: '出門前看「天氣預報」的主要好處是什麼？', opts: ['決定要穿什麼衣服、要不要帶雨具', '計算數學加減法', '改變地球自轉速度'], ans: 0 }
+      ]
+    };
+
+    const COVER_SUBTITLES = [
+      '天空王國與濁之原的希望旅程',
+      '雲陽與雲月踏上雲海淨化之路',
+      '破解天氣謎題・躲避暗影獵狼',
+      '收集光之道具・重建彩虹神殿'
+    ];
+
+    // 可選外部 images/ 資料夾圖片接口（若有上傳同目錄檔案可自動套用，無則使用精美自繪向量圖）
+    const optionalImages = {};
+    function tryPreloadImage(key, src) {
+      const img = new Image();
+      img.onload = () => { optionalImages[key] = img; };
+      img.onerror = () => {};
+      img.src = src;
+    }
+    tryPreloadImage('cover1', 'images/cover1.jpg');
+    tryPreloadImage('cover2', 'images/cover2.jpg');
+    tryPreloadImage('cover3', 'images/cover3.jpg');
+    tryPreloadImage('cover4', 'images/cover4.jpg');
+
+    /*************************************************************************
+     * 3. 存檔系統 (localStorage)
+     *************************************************************************/
+    function defaultSave() {
+      return {
+        unlockedStage: 1,
+        totalCollectScore: 0,
+        stages: {
+          1: { bestScore: 0, rating: '未挑戰', answered: 0, cleared: false },
+          2: { bestScore: 0, rating: '未挑戰', answered: 0, cleared: false }
+        }
+      };
+    }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultSave();
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultSave(), parsed);
+      } catch {
+        return defaultSave();
+      }
+    }
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch {}
+    }
+
+    function getRating(score) {
+      if (score >= 100) return { label: '無敵！', color: 'bg-amber-300 text-amber-950 border-amber-600' };
+      if (score >= 90) return { label: '佩服！', color: 'bg-purple-200 text-purple-950 border-purple-600' };
+      if (score >= 80) return { label: 'Good！', color: 'bg-sky-200 text-sky-950 border-sky-600' };
+      if (score >= 70) return { label: '好棒！', color: 'bg-emerald-200 text-emerald-950 border-emerald-600' };
+      if (score >= 60) return { label: '及格', color: 'bg-lime-200 text-lime-950 border-lime-600' };
+      return { label: '沒過關', color: 'bg-rose-200 text-rose-950 border-rose-600' };
+    }
+
+    let saveData = loadSave();
+
+    /*************************************************************************
+     * 4. 全局狀態與 DOM 參考
+     *************************************************************************/
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const UI = {
+      cover: document.getElementById('coverOverlay'),
+      coverSubtitle: document.getElementById('coverSubtitle'),
+      coverDots: document.getElementById('coverDots'),
+      intro: document.getElementById('introOverlay'),
+      introText: document.getElementById('introTextBox'),
+      introProgress: document.getElementById('introProgress'),
+      introPrev: document.getElementById('introPrevBtn'),
+      introNext: document.getElementById('introNextBtn'),
+      introSkip: document.getElementById('introSkipBtn'),
+      map: document.getElementById('mapOverlay'),
+      mapNodes: document.getElementById('mapNodesContainer'),
+      mapTotalProgress: document.getElementById('mapTotalProgress'),
+      mapTotalScore: document.getElementById('mapTotalScore'),
+      hud: document.getElementById('hudOverlay'),
+      hudAvatar: document.getElementById('hudAvatar'),
+      hudCharName: document.getElementById('hudCharName'),
+      hudLives: document.getElementById('hudLives'),
+      hudQuizScore: document.getElementById('hudQuizScore'),
+      hudQuizCount: document.getElementById('hudQuizCount'),
+      hudTimer: document.getElementById('hudTimer'),
+      hudStageLabel: document.getElementById('hudStageLabel'),
+      hudCollectScore: document.getElementById('hudCollectScore'),
+      hudProgressBar: document.getElementById('hudProgressBar'),
+      phaseBanner: document.getElementById('phaseBanner'),
+      phaseBannerText: document.getElementById('phaseBannerText'),
+      wolfWarning: document.getElementById('wolfWarningBanner'),
+      quizModal: document.getElementById('quizModal'),
+      quizNum: document.getElementById('quizNum'),
+      quizQuestion: document.getElementById('quizQuestion'),
+      quizOptions: document.getElementById('quizOptions'),
+      quizFeedback: document.getElementById('quizFeedback'),
+      quizFeedbackTitle: document.getElementById('quizFeedbackTitle'),
+      quizFeedbackAnswer: document.getElementById('quizFeedbackAnswer'),
+      quizContinueBtn: document.getElementById('quizContinueBtn'),
+      quizCurrentScore: document.getElementById('quizCurrentScore'),
+      result: document.getElementById('resultOverlay'),
+      resultEmoji: document.getElementById('resultEmoji'),
+      resultTitle: document.getElementById('resultTitle'),
+      resultRatingBadge: document.getElementById('resultRatingBadge'),
+      resQuizScore: document.getElementById('resQuizScore'),
+      resCorrectCount: document.getElementById('resCorrectCount'),
+      resCollectScore: document.getElementById('resCollectScore'),
+      resLives: document.getElementById('resLives'),
+      resultReason: document.getElementById('resultReason'),
+      resRetryBtn: document.getElementById('resRetryBtn'),
+      resMapBtn: document.getElementById('resMapBtn'),
+      resNextBtn: document.getElementById('resNextBtn'),
+      toast: document.getElementById('toastMsg'),
+      switchYangBtn: document.getElementById('switchYangBtn'),
+      switchYueBtn: document.getElementById('switchYueBtn')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      UI.toast.textContent = msg;
+      UI.toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => UI.toast.classList.add('hidden'), 2000);
+    }
+
+    // 遊戲主狀態：'cover' | 'intro' | 'map' | 'play' | 'result'
+    let gameState = 'cover';
+    let coverIndex = 0;
+    let coverTimer = 0;
+    let introStep = 0;
+    let globalTime = 0;
+
+    // 關卡遊玩資料
+    const LEVEL_LENGTH = 5600;
+    const GROUND_Y_OFFSET = 132; // 給底部手把留空間
+    let currentStageId = 1;
+    let playPhase = 'panorama'; // 'panorama' | 'start' | 'playing' | 'goal'
+    let phaseTimer = 0;
+    let cameraX = 0;
+    let timeLeft = 180;
+    let lives = 3;
+    let quizScore = 0;
+    let quizAnswered = 0;
+    let quizCorrect = 0;
+    let collectScore = 0;
+    let activeQuiz = null; // 當前解謎物件
+    let quizLocked = false;
+    let activeScholar = null;
+    let invulnTimer = 0;
+    let warningTimer = 0;
+    let particles = [];
+    let floatTexts = [];
+
+    // 玩家物件
+    const player = {
+      x: 160,
+      y: 260,
+      vx: 0,
+      vy: 0,
+      dir: 1, // 1: 右, -1: 左
+      onGround: false,
+      character: 'yang', // 'yang' | 'yue'
+      action: 'walk', // 'walk' | 'stretch' | 'squash' | 'shrink'
+      walkFrame: 0,
+      walkAnimTimer: 0
+    };
+
+    // 輸入狀態
+    const input = { left: false, right: false, up: false, down: false };
+
+    // 關卡動態實體
+    let platforms = [];
+    let obstacles = [];
+    let items = [];
+    let scholars = [];
+    let wolves = [];
+
+    /*************************************************************************
+     * 5. 畫面切換控制
+     *************************************************************************/
+    function setScreen(state) {
+      gameState = state;
+      UI.cover.classList.toggle('hidden', state !== 'cover');
+      UI.cover.classList.toggle('flex', state === 'cover');
+      UI.intro.classList.toggle('hidden', state !== 'intro');
+      UI.intro.classList.toggle('flex', state === 'intro');
+      UI.map.classList.toggle('hidden', state !== 'map');
+      UI.map.classList.toggle('flex', state === 'map');
+      UI.hud.classList.toggle('hidden', state !== 'play');
+      UI.hud.classList.toggle('flex', state === 'play');
+      UI.result.classList.toggle('hidden', state !== 'result');
+      UI.result.classList.toggle('flex', state === 'result');
+      UI.quizModal.classList.add('hidden');
+      UI.quizModal.classList.remove('flex');
+      UI.phaseBanner.classList.add('hidden');
+      UI.wolfWarning.classList.add('hidden');
+
+      if (state === 'intro') renderIntroStep();
+      if (state === 'map') renderMap();
+    }
+
+    function renderIntroStep() {
+      UI.introText.textContent = INTRO_DIALOGS[introStep];
+      UI.introProgress.textContent = `${introStep + 1} / ${INTRO_DIALOGS.length}`;
+      UI.introPrev.disabled = introStep === 0;
+      UI.introNext.textContent = introStep === INTRO_DIALOGS.length - 1 ? '進入關卡地圖 ▶' : '下一句 ▶';
+    }
+
+    function renderMap() {
+      let clearedCount = 0;
+      if (saveData.stages[1]?.cleared) clearedCount++;
+      if (saveData.stages[2]?.cleared) clearedCount++;
+      const pct = Math.round((clearedCount / 2) * 100);
+      UI.mapTotalProgress.textContent = `${pct}%`;
+      UI.mapTotalScore.textContent = saveData.totalCollectScore || 0;
+
+      UI.mapNodes.innerHTML = '';
+      STAGE_LIST.forEach(st => {
+        const unlocked = st.id <= saveData.unlockedStage && st.id <= 2;
+        const rec = saveData.stages[st.id] || { bestScore: 0, rating: '未挑戰', answered: 0, cleared: false };
+        const card = document.createElement('button');
+        card.className = `rounded-3xl p-4 border-3 text-left flex flex-col justify-between min-h-[155px] shadow-lg transition transform ${
+          unlocked
+            ? 'bg-gradient-to-b from-white to-sky-50 border-sky-400 hover:-translate-y-1 hover:shadow-xl cursor-pointer'
+            : 'bg-slate-200/80 border-slate-400 opacity-75 cursor-not-allowed'
+        }`;
+        const stars = rec.cleared ? (rec.bestScore >= 90 ? '⭐⭐⭐' : rec.bestScore >= 75 ? '⭐⭐' : '⭐') : '';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${unlocked ? 'bg-sky-500 text-white' : 'bg-slate-500 text-white'}">第 ${st.id} 關</span>
+              <span class="text-sm">${unlocked ? (rec.cleared ? stars : '🔓') : '🔒'}</span>
+            </div>
+            <div class="text-lg font-black ${unlocked ? 'text-sky-950' : 'text-slate-600'}">${st.name}</div>
+            <div class="text-xs font-bold ${unlocked ? 'text-sky-700' : 'text-slate-500'} mt-0.5">${st.desc}</div>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-300/70 text-xs font-bold">
+            ${unlocked
+              ? `<div class="flex justify-between"><span>最高分:</span><span class="text-emerald-700 font-black">${rec.bestScore}/100</span></div>
+                 <div class="flex justify-between"><span>評價:</span><span class="text-amber-700">${rec.rating}</span></div>
+                 <div class="flex justify-between"><span>已解題:</span><span>${rec.answered}/10</span></div>`
+              : `<div class="text-slate-600 text-center">🔒 尚未解鎖</div>`
+            }
+          </div>
+        `;
+        if (unlocked) {
+          card.addEventListener('click', () => {
+            Sound.click();
+            startStage(st.id);
+          });
+        } else {
+          card.addEventListener('click', () => {
+            Sound.wrong();
+            showToast(st.id <= 2 ? '請先通關上一關（>=60分）！' : '此區域將於後續冒險開放！');
+          });
+        }
+        UI.mapNodes.appendChild(card);
+      });
+    }
+
+    /*************************************************************************
+     * 6. 關卡生成邏輯
+     *************************************************************************/
+    function buildStage(stageId) {
+      const groundY = H - GROUND_Y_OFFSET;
+      platforms = [];
+      obstacles = [];
+      items = [];
+      scholars = [];
+      wolves = [];
+      particles = [];
+      floatTexts = [];
+
+      // 1. 生成雲朵平台（普通、彈跳、齒輪升降）
+      const platCount = stageId === 1 ? 14 : 18;
+      for (let i = 0; i < platCount; i++) {
+        const px = 420 + i * (LEVEL_LENGTH - 850) / platCount + (i % 2 === 0 ? 0 : 45);
+        const type = i % 4 === 1 ? 'bounce' : (i % 4 === 3 ? 'moving' : 'normal');
+        const py = groundY - (type === 'bounce' ? 95 : (i % 2 === 0 ? 115 : 175));
+        platforms.push({
+          x: px, y: py, baseY: py, w: type === 'bounce' ? 96 : 124, h: 28,
+          type, phase: i * 1.1
+        });
+      }
+
+      // 2. 生成污染障礙（黏液池、毒刺、低矮橫樑需壓扁或縮小通過）
+      for (let i = 0; i < 12; i++) {
+        const ox = 520 + i * 390 + (stageId === 2 ? -25 : 0);
+        const mod = i % 3;
+        if (mod === 0) {
+          obstacles.push({ x: ox, y: groundY - 14, w: 92, h: 18, type: 'slime' });
+        } else if (mod === 1) {
+          obstacles.push({ x: ox, y: groundY - 38, w: 46, h: 38, type: 'spike' });
+        } else {
+          // 低矮污染藤蔓拱門（玩家壓扁/縮小即可鑽過去）
+          obstacles.push({ x: ox, y: groundY - 102, w: 86, h: 52, type: 'lowgate' });
+        }
+      }
+
+      // 3. 生成收集道具：太陽幣(+5)、星星(+4)、紫水晶(+3)、淨化水滴(+2)
+      const itemDefs = [
+        { type: 'coin', val: 5 },
+        { type: 'star', val: 4 },
+        { type: 'crystal', val: 3 },
+        { type: 'drop', val: 2 }
+      ];
+      for (let i = 0; i < 36; i++) {
+        const def = itemDefs[i % itemDefs.length];
+        const ix = 360 + i * 135;
+        const iy = groundY - (i % 3 === 0 ? 46 : i % 3 === 1 ? 150 : 210);
+        items.push({ x: ix, y: iy, type: def.type, val: def.val, collected: false, phase: i * 0.7 });
+      }
+
+      // 4. 生成 10 位解謎學者（嚴格對應第 1～10 題）
+      for (let i = 0; i < 10; i++) {
+        const sx = 460 + i * 470;
+        scholars.push({
+          x: sx,
+          y: groundY - 58,
+          qIndex: i,
+          state: 'idle', // 'idle' | 'happy_fade' | 'angry_leave' | 'gone'
+          timer: 0,
+          dir: -1
+        });
+      }
+
+      // 5. 生成暗影獵狼（關卡二數量更多、巡邏稍快）
+      const wolfCount = stageId === 1 ? 4 : 6;
+      for (let i = 0; i < wolfCount; i++) {
+        const wx = 860 + i * ((LEVEL_LENGTH - 1300) / wolfCount);
+        wolves.push({
+          x: wx,
+          y: groundY - 46,
+          minX: Math.max(380, wx - 170),
+          maxX: Math.min(LEVEL_LENGTH - 350, wx + 170),
+          speed: (stageId === 1 ? 78 : 108),
+          dir: i % 2 === 0 ? -1 : 1,
+          state: 'patrol', // 'patrol' | 'search' | 'alert' | 'rage'
+          stateTimer: 0,
+          searchRange: stageId === 1 ? 135 : 165,
+          cooldown: 0
+        });
+      }
+    }
+
+    function startStage(stageId) {
+      currentStageId = stageId;
+      lives = 3;
+      quizScore = 0;
+      quizAnswered = 0;
+      quizCorrect = 0;
+      collectScore = 0;
+      timeLeft = 180;
+      cameraX = 0;
+      invulnTimer = 0;
+      warningTimer = 0;
+      activeQuiz = null;
+      activeScholar = null;
+      quizLocked = false;
+
+      const groundY = H - GROUND_Y_OFFSET;
+      player.x = 150;
+      player.y = groundY - 70;
+      player.vx = 0;
+      player.vy = 0;
+      player.dir = 1;
+      player.onGround = true;
+      player.action = 'walk';
+      updateActionButtons();
+
+      buildStage(stageId);
+      setScreen('play');
+      updateHUD();
+
+      // 轉場順序：全景 -> 起點 -> 進行中 -> 終點
+      playPhase = 'panorama';
+      phaseTimer = 2.2;
+      UI.phaseBanner.classList.remove('hidden');
+      UI.phaseBannerText.textContent = `第 ${stageId} 關「${STAGE_LIST[stageId - 1].name}」全景預覽（點擊跳過）`;
+    }
+
+    UI.phaseBanner.addEventListener('click', () => {
+      if (gameState !== 'play') return;
+      if (playPhase === 'panorama') {
+        playPhase = 'start';
+        phaseTimer = 1.4;
+        UI.phaseBannerText.textContent = 'START / 起點 — 準備出發！';
+        Sound.click();
+      } else if (playPhase === 'start') {
+        playPhase = 'playing';
+        UI.phaseBanner.classList.add('hidden');
+        Sound.click();
+      }
+    });
+
+    function updateHUD() {
+      const isYang = player.character === 'yang';
+      UI.hudAvatar.textContent = isYang ? '☀️' : '🌙';
+      UI.hudCharName.textContent = isYang ? '雲陽' : '雲月';
+      UI.hudLives.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      UI.hudQuizScore.textContent = quizScore;
+      UI.hudQuizCount.textContent = quizAnswered;
+      UI.hudTimer.textContent = Math.max(0, Math.ceil(timeLeft));
+      UI.hudStageLabel.textContent = `第 ${currentStageId} 關・${STAGE_LIST[currentStageId - 1].name}`;
+      UI.hudCollectScore.textContent = collectScore;
+      const pct = Math.min(100, Math.max(0, (player.x / (LEVEL_LENGTH - 220)) * 100));
+      UI.hudProgressBar.style.width = `${pct}%`;
+
+      UI.switchYangBtn.classList.toggle('selected', isYang);
+      UI.switchYueBtn.classList.toggle('selected', !isYang);
+    }
+
+    function updateActionButtons() {
+      document.querySelectorAll('.action-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.action === player.action);
+      });
+    }
+
+    /*************************************************************************
+     * 7. 解謎系統邏輯
+     *************************************************************************/
+    function openQuiz(scholar) {
+      activeScholar = scholar;
+      activeQuiz = QUIZ_BANK[currentStageId][scholar.qIndex];
+      quizLocked = false;
+
+      UI.quizNum.textContent = scholar.qIndex + 1;
+      UI.quizQuestion.textContent = activeQuiz.q;
+      UI.quizCurrentScore.textContent = quizScore;
+      UI.quizFeedback.classList.add('hidden');
+
+      const labels = ['A', 'B', 'C'];
+      const icons = ['☀️', '🌙', '☁️'];
+      UI.quizOptions.innerHTML = '';
+
+      activeQuiz.opts.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn w-full rounded-2xl px-4 py-3 text-left flex items-center gap-3 font-bold text-amber-950 text-sm sm:text-base cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-full bg-amber-100 border-2 border-amber-500 flex items-center justify-center font-black shrink-0">${icons[idx]}</span>
+          <span><strong class="mr-1">${labels[idx]}.</strong>${optText}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(idx, btn));
+        UI.quizOptions.appendChild(btn);
+      });
+
+      UI.quizModal.classList.remove('hidden');
+      UI.quizModal.classList.add('flex');
+      Sound.click();
+    }
+
+    function handleAnswer(selectedIdx, clickedBtn) {
+      if (quizLocked || !activeQuiz) return;
+      quizLocked = true;
+      const isCorrect = selectedIdx === activeQuiz.ans;
+      const labels = ['A', 'B', 'C'];
+
+      // 鎖定所有按鈕並標示正解與選擇
+      const allBtns = UI.quizOptions.querySelectorAll('button');
+      allBtns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === activeQuiz.ans) b.classList.add('correct');
+      });
+      if (!isCorrect) clickedBtn.classList.add('wrong');
+
+      quizAnswered++;
+      if (isCorrect) {
+        quizScore += 10;
+        quizCorrect++;
+        Sound.correct();
+        UI.quizFeedback.className = 'mt-4 p-3 rounded-2xl border-2 text-center animate-pop bg-emerald-100 border-emerald-500 text-emerald-950';
+        UI.quizFeedbackTitle.textContent = '✨ 答對了！淨化成功 +10 分！';
+        if (activeScholar) activeScholar.state = 'happy_fade';
+      } else {
+        Sound.wrong();
+        UI.quizFeedback.className = 'mt-4 p-3 rounded-2xl border-2 text-center animate-pop bg-rose-100 border-rose-500 text-rose-950';
+        UI.quizFeedbackTitle.textContent = '💦 答錯了…再接再厲！';
+        if (activeScholar) activeScholar.state = 'angry_leave';
+      }
+
+      UI.quizFeedbackAnswer.textContent = `正確答案是：${labels[activeQuiz.ans]}. ${activeQuiz.opts[activeQuiz.ans]}`;
+      UI.quizCurrentScore.textContent = quizScore;
+      UI.quizFeedback.classList.remove('hidden');
+      updateHUD();
+    }
+
+    UI.quizContinueBtn.addEventListener('click', () => {
+      Sound.click();
+      UI.quizModal.classList.add('hidden');
+      UI.quizModal.classList.remove('flex');
+      activeQuiz = null;
+
+      // 中途淘汰機制：若剩餘題數全對也達不到 60 分過關線，立即結束遊戲
+      const remaining = 10 - quizAnswered;
+      if (quizScore + remaining * 10 < 60) {
+        endStage(false, '剩餘題數即使全對也無法達到 60 分過關門檻！');
+      }
+    });
+
+    /*************************************************************************
+     * 8. 關卡結算與存檔更新
+     *************************************************************************/
+    function endStage(clearedByGoal, reasonText = '') {
+      const passed = clearedByGoal && quizScore >= 60;
+      const rating = getRating(quizScore);
+
+      // 更新存檔
+      const rec = saveData.stages[currentStageId] || { bestScore: 0, rating: '未挑戰', answered: 0, cleared: false };
+      if (quizScore >= rec.bestScore) {
+        rec.bestScore = quizScore;
+        rec.rating = rating.label;
+      }
+      rec.answered = Math.max(rec.answered, quizAnswered);
+      if (passed) rec.cleared = true;
+      saveData.stages[currentStageId] = rec;
+      saveData.totalCollectScore = (saveData.totalCollectScore || 0) + collectScore;
+      if (passed && currentStageId === 1 && saveData.unlockedStage < 2) {
+        saveData.unlockedStage = 2;
+      }
+      persistSave();
+
+      UI.resultEmoji.textContent = passed ? '🎉' : '🌧️';
+      UI.resultTitle.textContent = passed ? `第 ${currentStageId} 關淨化成功！` : '冒險結束';
+      UI.resultRatingBadge.textContent = rating.label;
+      UI.resultRatingBadge.className = `inline-block px-5 py-1.5 rounded-full font-black text-lg sm:text-xl mb-4 border-2 ${rating.color}`;
+      UI.resQuizScore.textContent = quizScore;
+      UI.resCorrectCount.textContent = quizCorrect;
+      UI.resCollectScore.textContent = collectScore;
+      UI.resLives.textContent = Math.max(0, lives);
+      UI.resultReason.textContent = reasonText || (passed ? '恭喜完成本關淨化任務！' : '分數需達 60 分以上才能通關喔！');
+
+      UI.resNextBtn.classList.toggle('hidden', !(passed && currentStageId === 1));
+      setScreen('result');
+      if (passed) Sound.win(); else Sound.wrong();
+    }
+
+    /*************************************************************************
+     * 9. 物理更新與碰撞判定
+     *************************************************************************/
+    function getPlayerBox() {
+      let w = 44, h = 68;
+      if (player.action === 'stretch') { w = 36; h = 98; }
+      else if (player.action === 'squash') { w = 68; h = 34; }
+      else if (player.action === 'shrink') { w = 30; h = 44; }
+      return { x: player.x - w / 2, y: player.y - h, w, h };
+    }
+
+    function rectOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function spawnParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 180,
+          vy: (Math.random() - 0.8) * 180,
+          r: 3 + Math.random() * 4,
+          color,
+          life: 0.45 + Math.random() * 0.3
+        });
+      }
+    }
+
+    function addFloatText(x, y, text, color) {
+      floatTexts.push({ x, y, text, color, life: 0.9 });
+    }
+
+    function updatePlay(dt) {
+      const groundY = H - GROUND_Y_OFFSET;
+
+      // 轉場狀態處理
+      if (playPhase === 'panorama') {
+        phaseTimer -= dt;
+        cameraX = (1 - Math.max(0, phaseTimer / 2.2)) * Math.max(0, LEVEL_LENGTH - W) * 0.12;
+        if (phaseTimer <= 0) {
+          playPhase = 'start';
+          phaseTimer = 1.4;
+          UI.phaseBannerText.textContent = 'START / 起點 — 準備出發！';
+        }
+        return;
+      }
+      if (playPhase === 'start') {
+        phaseTimer -= dt;
+        cameraX = 0;
+        if (phaseTimer <= 0) {
+          playPhase = 'playing';
+          UI.phaseBanner.classList.add('hidden');
+        }
+        return;
+      }
+      if (playPhase === 'goal') {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) {
+          endStage(true, quizScore >= 60 ? '成功抵達彩虹終點拱門！' : '抵達終點，但解謎分數未達 60 分！');
+        }
+        return;
+      }
+
+      // 解謎框開啟時完全凍結時間與移動
+      if (activeQuiz) return;
+
+      // 倒數計時
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        endStage(false, '時間到！');
+        return;
+      }
+
+      if (invulnTimer > 0) invulnTimer -= dt;
+      if (warningTimer > 0) {
+        warningTimer -= dt;
+        if (warningTimer <= 0) UI.wolfWarning.classList.add('hidden');
+      }
+
+      // 玩家移動速度（壓扁略慢、縮小靈活）
+      const moveSpeed = player.action === 'squash' ? 210 : (player.action === 'shrink' ? 300 : 265);
+      if (input.left) {
+        player.vx = -moveSpeed;
+        player.dir = -1;
+      } else if (input.right) {
+        player.vx = moveSpeed;
+        player.dir = 1;
+      } else {
+        player.vx *= 0.72;
+        if (Math.abs(player.vx) < 8) player.vx = 0;
+      }
+
+      // 跳躍
+      if (input.up && player.onGround) {
+        player.vy = player.action === 'stretch' ? -670 : -560;
+        player.onGround = false;
+        Sound.jump();
+        spawnParticles(player.x, player.y, '#ffffff', 6);
+      }
+
+      // 重力與位置更新
+      player.vy += 1380 * dt;
+      const prevY = player.y;
+      player.x = Math.max(40, Math.min(LEVEL_LENGTH - 120, player.x + player.vx * dt));
+      player.y += player.vy * dt;
+
+      // 走路幀動畫 (1 -> 2 -> 1 -> 2)
+      if (Math.abs(player.vx) > 20 && player.onGround) {
+        player.walkAnimTimer += dt;
+        if (player.walkAnimTimer >= 0.17) {
+          player.walkAnimTimer = 0;
+          player.walkFrame = player.walkFrame === 0 ? 1 : 0;
+        }
+      } else {
+        player.walkFrame = 0;
+      }
+
+      // 地面碰撞
+      player.onGround = false;
+      if (player.y >= groundY) {
+        player.y = groundY;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      // 雲朵平台更新與單向踩踏碰撞
+      const pBox = getPlayerBox();
+      platforms.forEach(plat => {
+        if (plat.type === 'moving') {
+          plat.y = plat.baseY + Math.sin(globalTime * 1.9 + plat.phase) * 48;
+        }
+        const onX = pBox.x + pBox.w > plat.x + 8 && pBox.x < plat.x + plat.w - 8;
+        if (player.vy >= 0 && onX && prevY <= plat.y + 10 && player.y >= plat.y) {
+          player.y = plat.y;
+          if (plat.type === 'bounce') {
+            player.vy = -790;
+            player.onGround = false;
+            Sound.bounce();
+            spawnParticles(player.x, plat.y, '#bae6fd', 10);
+          } else {
+            player.vy = 0;
+            player.onGround = true;
+          }
+        }
+      });
+
+      // 鏡頭平滑跟隨
+      const targetCam = Math.max(0, Math.min(LEVEL_LENGTH - W, player.x - W * 0.34));
+      cameraX += (targetCam - cameraX) * Math.min(1, dt * 8);
+
+      // 收集道具
+      items.forEach(it => {
+        if (it.collected) return;
+        const ib = { x: it.x - 18, y: it.y - 18, w: 36, h: 36 };
+        if (rectOverlap(pBox, ib)) {
+          it.collected = true;
+          collectScore += it.val;
+          Sound.collect();
+          spawnParticles(it.x, it.y, '#fde047', 8);
+          addFloatText(it.x, it.y - 16, `+${it.val}`, '#fef08a');
+        }
+      });
+
+      // 污染障礙碰撞
+      if (invulnTimer <= 0) {
+        for (const ob of obstacles) {
+          if (rectOverlap(pBox, ob)) {
+            if (ob.type === 'lowgate' && (player.action === 'squash' || player.action === 'shrink')) {
+              continue;
+            }
+            takeDamage('碰到污染障礙！', false);
+            break;
+          }
+        }
+      }
+
+      // 解謎學者互動與退場動畫
+      scholars.forEach(sc => {
+        if (sc.state === 'happy_fade' || sc.state === 'angry_leave') {
+          sc.timer += dt;
+          if (sc.state === 'angry_leave') {
+            sc.x += 120 * dt;
+            sc.y -= 55 * dt;
+          } else {
+            sc.y -= 35 * dt;
+          }
+          if (sc.timer > 1.3) sc.state = 'gone';
+          return;
+        }
+        if (sc.state !== 'idle') return;
+        sc.dir = player.x < sc.x ? -1 : 1;
+        const sb = { x: sc.x - 28, y: sc.y - 54, w: 56, h: 66 };
+        if (rectOverlap(pBox, sb)) {
+          openQuiz(sc);
+        }
+      });
+
+      // 暗影獵狼四態 AI
+      wolves.forEach(wf => {
+        if (wf.cooldown > 0) wf.cooldown -= dt;
+        const distX = player.x - wf.x;
+        const absDist = Math.abs(distX);
+        const sameLane = Math.abs(player.y - (wf.y + 46)) < 95;
+        const inFront = (wf.dir === 1 && distX > 0 && distX < wf.searchRange) ||
+                        (wf.dir === -1 && distX < 0 && -distX < wf.searchRange);
+
+        if (wf.state === 'rage') {
+          wf.dir = distX >= 0 ? 1 : -1;
+          wf.x += wf.dir * 310 * dt;
+          if (absDist < 42 && sameLane) {
+            endStage(false, '最後一條命被暗影獵狼狂暴抓到了！');
+          }
+          return;
+        }
+
+        if (inFront && sameLane && wf.cooldown <= 0 && invulnTimer <= 0) {
+          if (lives === 1) {
+            // 最後一條命被搜索到：觸發狂暴抓人！
+            wf.state = 'rage';
+            UI.wolfWarning.textContent = '🔥 危險！暗影獵狼進入狂暴狀態！';
+            UI.wolfWarning.classList.remove('hidden');
+            Sound.hurt();
+          } else {
+            wf.state = 'alert';
+            wf.cooldown = 2.6;
+            wf.stateTimer = 1.1;
+            takeDamage('⚠️ 被暗影獵狼探照燈發現！', true);
+          }
+          return;
+        }
+
+        if (wf.state === 'alert') {
+          wf.stateTimer -= dt;
+          if (wf.stateTimer <= 0) wf.state = 'patrol';
+        } else {
+          wf.x += wf.dir * wf.speed * dt;
+          if (wf.x <= wf.minX) wf.dir = 1;
+          if (wf.x >= wf.maxX) wf.dir = -1;
+          wf.state = absDist < wf.searchRange + 75 ? 'search' : 'patrol';
+        }
+      });
+
+      // 抵達終點
+      if (player.x >= LEVEL_LENGTH - 220) {
+        playPhase = 'goal';
+        phaseTimer = 1.5;
+        UI.phaseBanner.classList.remove('hidden');
+        UI.phaseBannerText.textContent = '🏁 GOAL / 抵達終點彩虹拱門！';
+        Sound.win();
+      }
+
+      // 粒子與飄字更新
+      particles = particles.filter(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        return p.life > 0;
+      });
+      floatTexts = floatTexts.filter(ft => {
+        ft.y -= 42 * dt;
+        ft.life -= dt;
+        return ft.life > 0;
+      });
+
+      updateHUD();
+    }
+
+    function takeDamage(msg, fromWolf) {
+      lives--;
+      invulnTimer = 1.8;
+      player.vy = -340;
+      Sound.hurt();
+      spawnParticles(player.x, player.y - 30, '#c084fc', 14);
+      if (fromWolf) {
+        UI.wolfWarning.textContent = msg;
+        UI.wolfWarning.classList.remove('hidden');
+        warningTimer = 1.6;
+      } else {
+        showToast(msg);
+      }
+      if (lives <= 0) {
+        endStage(false, '生命值已耗盡！');
+      }
+      updateHUD();
+    }
+
+    /*************************************************************************
+     * 10. 繪圖引擎（Q版天空王國向量插畫 + 角色 + 敵人 + 機關）
+     *************************************************************************/
+    function drawCloud(x, y, s, color = 'rgba(255,255,255,0.92)') {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(22, -8, 26, 0, Math.PI * 2);
+      ctx.arc(48, 0, 20, 0, Math.PI * 2);
+      ctx.arc(24, 10, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRainbow(cx, cy, r) {
+      const colors = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'];
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      colors.forEach((c, i) => {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - i * 8, Math.PI, 0, false);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawCover() {
+      const key = `cover${coverIndex + 1}`;
+      if (optionalImages[key]) {
+        ctx.drawImage(optionalImages[key], 0, 0, W, H);
+        return;
+      }
+      // 天空王國（左）與濁之原（右）對比插畫
+      const skyGrad = ctx.createLinearGradient(0, 0, W, H);
+      if (coverIndex % 2 === 0) {
+        skyGrad.addColorStop(0, '#5ec8f2');
+        skyGrad.addColorStop(0.55, '#bae6fd');
+        skyGrad.addColorStop(1, '#4c3266');
+      } else {
+        skyGrad.addColorStop(0, '#7c6ee6');
+        skyGrad.addColorStop(0.5, '#f6b3d8');
+        skyGrad.addColorStop(1, '#3b2454');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      drawRainbow(W * 0.28, H * 0.65, Math.min(W, H) * 0.42);
+      drawCloud(W * 0.1, H * 0.26, 1.1);
+      drawCloud(W * 0.38, H * 0.2, 0.9);
+      drawCloud(W * 0.72, H * 0.24, 1.0, 'rgba(130, 95, 165, 0.55)');
+      drawCloud(W * 0.15, H * 0.8, 1.6);
+      drawCloud(W * 0.48, H * 0.86, 1.8);
+      drawCloud(W * 0.84, H * 0.82, 1.5, 'rgba(95, 60, 128, 0.8)');
+
+      // 中央剪影人物預覽
+      drawCharacter(W * 0.42, H * 0.68 + Math.sin(globalTime * 2) * 5, 'yang', 'walk', 1, 1.35);
+      drawCharacter(W * 0.58, H * 0.68 + Math.cos(globalTime * 2) * 5, 'yue', 'walk', -1, 1.35);
+    }
+
+    function drawIntroBg() {
+      // 昏暗被污染的綿綿雲長者房間
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#2a223b');
+      grad.addColorStop(1, '#453559');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 窗戶透進月光
+      ctx.fillStyle = 'rgba(190, 215, 255, 0.15)';
+      ctx.fillRect(W * 0.12, H * 0.1, 130, 170);
+      ctx.strokeStyle = '#6c5a8a';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(W * 0.12, H * 0.1, 130, 170);
+
+      // 地板
+      ctx.fillStyle = '#332845';
+      ctx.fillRect(0, H * 0.62, W, H * 0.38);
+
+      // 左側：雲陽與雲月
+      drawCharacter(W * 0.24, H * 0.62, 'yang', 'walk', 1, 1.25);
+      drawCharacter(W * 0.36, H * 0.62, 'yue', 'walk', 1, 1.25);
+
+      // 右側：病床與臥床的綿綿雲長者
+      const bx = W * 0.66, by = H * 0.54;
+      ctx.fillStyle = '#7c5c43';
+      ctx.fillRect(bx - 75, by + 18, 150, 28);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(bx - 70, by, 140, 24, 10);
+      ctx.fill();
+      drawCloud(bx - 18, by - 4, 0.72, '#f1f5f9');
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('— —', bx - 22, by - 2);
+    }
+
+    function drawMapBg() {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#5ec8f2');
+      grad.addColorStop(0.6, '#bae6fd');
+      grad.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      drawRainbow(W * 0.5, H * 0.85, Math.min(W, H) * 0.6);
+      drawCloud(W * 0.12, H * 0.18, 1.2);
+      drawCloud(W * 0.8, H * 0.22, 1.1);
+      drawCloud(W * 0.3, H * 0.85, 1.6);
+    }
+
+    function drawPlayBg() {
+      const groundY = H - GROUND_Y_OFFSET;
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      if (currentStageId === 1) {
+        skyGrad.addColorStop(0, '#5ac6f5');
+        skyGrad.addColorStop(0.65, '#c7ecff');
+        skyGrad.addColorStop(1, '#e8f7ff');
+      } else {
+        skyGrad.addColorStop(0, '#4d4c8c');
+        skyGrad.addColorStop(0.55, '#a888c7');
+        skyGrad.addColorStop(1, '#f3c6d6');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 關卡二紫星晚霞
+      if (currentStageId === 2) {
+        ctx.fillStyle = 'rgba(255,250,200,0.85)';
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 197) - cameraX * 0.12 + W * 2) % W;
+          const sy = (i * 53) % (groundY * 0.6);
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 3 === 0 ? 2.8 : 1.6), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 遠景彩虹與雲朵（視差捲軸）
+      if (currentStageId === 1) {
+        drawRainbow(W * 0.32 - cameraX * 0.08, groundY, 260);
+      }
+      for (let i = 0; i < 7; i++) {
+        const cx = ((i * 340) - cameraX * 0.22 + 2400) % (W + 300) - 100;
+        const cy = 90 + (i % 3) * 58;
+        drawCloud(cx, cy, 0.85 + (i % 2) * 0.25, currentStageId === 1 ? 'rgba(255,255,255,0.82)' : 'rgba(235,215,255,0.55)');
+      }
+
+      // 地面石台
+      ctx.fillStyle = currentStageId === 1 ? '#cbd5e1' : '#8b7ea8';
+      ctx.fillRect(0, groundY, W, H - groundY);
+      ctx.fillStyle = currentStageId === 1 ? '#f8fafc' : '#d8c8eb';
+      ctx.fillRect(0, groundY, W, 14);
+      ctx.strokeStyle = currentStageId === 1 ? '#64748b' : '#4a3d6b';
+      ctx.lineWidth = 2;
+      const tileW = 88;
+      const offset = -(cameraX % tileW);
+      for (let tx = offset; tx < W + tileW; tx += tileW) {
+        ctx.strokeRect(tx, groundY, tileW, 38);
+      }
+    }
+
+    function drawCharacter(x, y, who, action, dir, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir * scale, scale);
+
+      let bodyW = 36, bodyH = 44, headY = -50;
+      if (action === 'stretch') { bodyW = 28; bodyH = 68; headY = -78; }
+      else if (action === 'squash') { bodyW = 54; bodyH = 22; headY = -24; }
+      else if (action === 'shrink') { bodyW = 24; bodyH = 28; headY = -33; }
+
+      const bob = (Math.abs(player.vx) > 20 && player.onGround && gameState === 'play')
+        ? (player.walkFrame === 0 ? -3 : 2)
+        : 0;
+
+      // 腳與走路擺動
+      const legSwing = (Math.abs(player.vx) > 20 && player.onGround && gameState === 'play')
+        ? (player.walkFrame === 0 ? 7 : -7)
+        : 0;
+      ctx.fillStyle = who === 'yang' ? '#92400e' : '#7e22ce';
+      ctx.beginPath();
+      ctx.arc(-8 + legSwing, -4, 6, 0, Math.PI * 2);
+      ctx.arc(8 - legSwing, -4, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 身體衣服（雲陽藍衣金邊 / 雲月星裙）
+      ctx.fillStyle = who === 'yang' ? '#60a5fa' : '#a5b4fc';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-bodyW / 2, -bodyH + bob, bodyW, bodyH - 4, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // 頭部
+      const hr = action === 'shrink' ? 14 : (action === 'squash' ? 16 : 20);
+      ctx.fillStyle = '#fff5eb';
+      ctx.beginPath();
+      ctx.arc(0, headY + bob, hr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 髮型與頭飾
+      if (who === 'yang') {
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, headY - 6 + bob, hr, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill();
+        ctx.stroke();
+        // 太陽法杖
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(bodyW / 2 + 4, -8 + bob);
+        ctx.lineTo(bodyW / 2 + 12, headY + 4 + bob);
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(bodyW / 2 + 12, headY + bob, 7, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#d8b4fe';
+        ctx.beginPath();
+        ctx.arc(-hr, headY - 2 + bob, 11, 0, Math.PI * 2);
+        ctx.arc(hr, headY - 2 + bob, 11, 0, Math.PI * 2);
+        ctx.arc(0, headY - 6 + bob, hr, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill();
+        ctx.stroke();
+        // 月亮燈籠
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(bodyW / 2 + 10, headY + 26 + bob, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 眼睛
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(6, headY + bob, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawScholar(sc) {
+      if (sc.state === 'gone') return;
+      const sx = sc.x - cameraX;
+      if (sx < -100 || sx > W + 100) return;
+
+      ctx.save();
+      ctx.translate(sx, sc.y + Math.sin(globalTime * 3 + sc.qIndex) * 5);
+      if (sc.state === 'happy_fade') ctx.globalAlpha = Math.max(0, 1 - sc.timer);
+
+      // 身體（微笑白雲或紫色學士幽靈）
+      ctx.fillStyle = sc.state === 'happy_fade' ? '#ffffff' : (sc.state === 'angry_leave' ? '#fca5a5' : '#e2e8f0');
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, -18, 22, Math.PI, 0);
+      ctx.lineTo(22, 8);
+      ctx.lineTo(10, 2);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-10, 2);
+      ctx.lineTo(-22, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 學士帽
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(-24, -36);
+      ctx.lineTo(0, -48);
+      ctx.lineTo(24, -36);
+      ctx.lineTo(0, -26);
+      ctx.closePath();
+      ctx.fill();
+
+      // 表情與問號
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      if (sc.state === 'happy_fade') ctx.fillText('^ ^', 0, -14);
+      else if (sc.state === 'angry_leave') ctx.fillText('ò ó', 0, -14);
+      else {
+        ctx.fillText('o o', 0, -14);
+        ctx.fillStyle = '#7c3aed';
+        ctx.font = '900 18px sans-serif';
+        ctx.fillText(`? Q${sc.qIndex + 1}`, 0, -56);
+      }
+      ctx.restore();
+    }
+
+    function drawWolf(wf) {
+      const wx = wf.x - cameraX;
+      if (wx < -220 || wx > W + 220) return;
+
+      ctx.save();
+      ctx.translate(wx, wf.y);
+      ctx.scale(wf.dir, 1);
+
+      // 搜索黃色探照燈錐
+      if (wf.state === 'search' || wf.state === 'alert' || wf.state === 'rage') {
+        const coneGrad = ctx.createLinearGradient(16, 12, wf.searchRange, 28);
+        coneGrad.addColorStop(0, wf.state === 'rage' ? 'rgba(192, 38, 211, 0.55)' : 'rgba(253, 224, 71, 0.52)');
+        coneGrad.addColorStop(1, 'rgba(253, 224, 71, 0.0)');
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(16, 10);
+        ctx.lineTo(wf.searchRange, -18);
+        ctx.lineTo(wf.searchRange, 48);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 狂暴火焰特效
+      if (wf.state === 'rage') {
+        ctx.fillStyle = 'rgba(168, 85, 247, 0.75)';
+        ctx.beginPath();
+        ctx.arc(0, 12, 34 + Math.sin(globalTime * 22) * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 四足身體
+      ctx.fillStyle = '#2e1f3d';
+      ctx.strokeStyle = '#120a1c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-28, 8, 56, 28, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // 頭與尖耳
+      ctx.beginPath();
+      ctx.arc(22, 8, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(14, -4); ctx.lineTo(20, -20); ctx.lineTo(28, -4);
+      ctx.fill();
+
+      // 紅眼
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(28, 5, wf.state === 'rage' ? 4.5 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 驚嘆號
+      if (wf.state === 'alert' || wf.state === 'rage') {
+        ctx.scale(wf.dir, 1);
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 24px sans-serif';
+        ctx.fillText('!', 0, -26);
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayWorld() {
+      drawPlayBg();
+      const groundY = H - GROUND_Y_OFFSET;
+
+      // 起點拱門
+      const startX = 110 - cameraX;
+      if (startX > -150 && startX < W + 150) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(startX, groundY - 40, 52, Math.PI, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#1d4ed8';
+        ctx.font = '900 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('START', startX, groundY - 96);
+      }
+
+      // 終點彩虹拱門
+      const goalX = LEVEL_LENGTH - 200 - cameraX;
+      if (goalX > -200 && goalX < W + 200) {
+        drawRainbow(goalX, groundY, 92);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GOAL 終點', goalX, groundY - 102);
+      }
+
+      // 雲朵平台
+      platforms.forEach(p => {
+        const px = p.x - cameraX;
+        if (px + p.w < -40 || px > W + 40) return;
+        ctx.fillStyle = p.type === 'bounce' ? '#7dd3fc' : (p.type === 'moving' ? '#fcd34d' : '#ffffff');
+        ctx.strokeStyle = p.type === 'bounce' ? '#0284c7' : (p.type === 'moving' ? '#b45309' : '#94a3b8');
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(px, p.y, p.w, p.h, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        if (p.type === 'bounce') ctx.fillText('彈跳雲', px + p.w / 2, p.y + 18);
+        if (p.type === 'moving') ctx.fillText('⚙ 升降', px + p.w / 2, p.y + 18);
+      });
+
+      // 污染障礙
+      obstacles.forEach(ob => {
+        const ox = ob.x - cameraX;
+        if (ox + ob.w < -40 || ox > W + 40) return;
+        if (ob.type === 'slime') {
+          ctx.fillStyle = '#9333ea';
+          ctx.beginPath();
+          ctx.roundRect(ox, ob.y, ob.w, ob.h, 8);
+          ctx.fill();
+        } else if (ob.type === 'spike') {
+          ctx.fillStyle = '#581c87';
+          ctx.beginPath();
+          ctx.moveTo(ox, ob.y + ob.h);
+          ctx.lineTo(ox + ob.w / 2, ob.y);
+          ctx.lineTo(ox + ob.w, ob.y + ob.h);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // 低矮藤蔓障礙
+          ctx.fillStyle = '#4c1d95';
+          ctx.strokeStyle = '#a855f7';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(ox, ob.y, ob.w, ob.h, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('壓扁/縮小', ox + ob.w / 2, ob.y + 30);
+        }
+      });
+
+      // 收集道具
+      const iconMap = { coin: '🪙', star: '⭐', crystal: '💎', drop: '💧' };
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      items.forEach(it => {
+        if (it.collected) return;
+        const ix = it.x - cameraX;
+        if (ix < -40 || ix > W + 40) return;
+        ctx.fillText(iconMap[it.type], ix, it.y + Math.sin(globalTime * 4 + it.phase) * 5);
+      });
+
+      // 解謎學者與暗影獵狼
+      scholars.forEach(drawScholar);
+      wolves.forEach(drawWolf);
+
+      // 玩家
+      if (invulnTimer <= 0 || Math.floor(globalTime * 16) % 2 === 0) {
+        drawCharacter(player.x - cameraX, player.y, player.character, player.action, player.dir, 1);
+      }
+
+      // 粒子特效
+      particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x - cameraX, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // 飄字
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      floatTexts.forEach(ft => {
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x - cameraX, ft.y);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    /*************************************************************************
+     * 11. 主遊戲迴圈
+     *************************************************************************/
+    let lastTime = 0;
+    function gameLoop(ts) {
+      const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+      lastTime = ts;
+      globalTime += dt;
+
+      if (gameState === 'cover') {
+        coverTimer += dt;
+        if (coverTimer >= 3.0) {
+          coverTimer = 0;
+          coverIndex = (coverIndex + 1) % 4;
+          UI.coverSubtitle.textContent = COVER_SUBTITLES[coverIndex];
+          Array.from(UI.coverDots.children).forEach((dot, i) => {
+            dot.className = i === coverIndex
+              ? 'w-3 h-3 rounded-full bg-amber-300 border border-white shadow'
+              : 'w-3 h-3 rounded-full bg-white/50 border border-white/80';
+          });
+        }
+        drawCover();
+      } else if (gameState === 'intro') {
+        drawIntroBg();
+      } else if (gameState === 'map') {
+        drawMapBg();
+      } else if (gameState === 'play') {
+        updatePlay(dt);
+        drawPlayWorld();
+      } else if (gameState === 'result') {
+        drawPlayWorld();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    /*************************************************************************
+     * 12. 事件綁定（點擊、觸控、鍵盤）
+     *************************************************************************/
+    document.getElementById('audioToggleBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      Sound.enabled = !Sound.enabled;
+      document.getElementById('audioIcon').textContent = Sound.enabled ? '🔊' : '🔇';
+      document.getElementById('audioText').textContent = Sound.enabled ? '音效開' : '音效關';
+      if (Sound.enabled) Sound.click();
+    });
+
+    // 封面點擊進入世界觀導覽
+    UI.cover.addEventListener('click', () => {
+      Sound.click();
+      introStep = 0;
+      setScreen('intro');
+    });
+
+    // 世界觀對話操作
+    function advanceIntro() {
+      Sound.click();
+      if (introStep < INTRO_DIALOGS.length - 1) {
+        introStep++;
+        renderIntroStep();
+      } else {
+        setScreen('map');
+      }
+    }
+    UI.introNext.addEventListener('click', advanceIntro);
+    UI.introText.addEventListener('click', advanceIntro);
+    UI.introPrev.addEventListener('click', () => {
+      if (introStep > 0) {
+        Sound.click();
+        introStep--;
+        renderIntroStep();
+      }
+    });
+    UI.introSkip.addEventListener('click', () => {
+      Sound.click();
+      setScreen('map');
+    });
+    UI.intro.addEventListener('dblclick', () => {
+      Sound.click();
+      setScreen('map');
+    });
+
+    // 地圖按鈕
+    document.getElementById('mapBackIntroBtn').addEventListener('click', () => {
+      Sound.click();
+      introStep = 0;
+      setScreen('intro');
+    });
+    document.getElementById('mapResetSaveBtn').addEventListener('click', () => {
+      saveData = defaultSave();
+      persistSave();
+      renderMap();
+      showToast('已重置所有關卡進度！');
+    });
+
+    // 結算按鈕
+    UI.resRetryBtn.addEventListener('click', () => {
+      Sound.click();
+      startStage(currentStageId);
+    });
+    UI.resMapBtn.addEventListener('click', () => {
+      Sound.click();
+      setScreen('map');
+    });
+    UI.resNextBtn.addEventListener('click', () => {
+      Sound.click();
+      startStage(2);
+    });
+
+    // 左側變形動作按鈕（黏滯狀態機）
+    document.querySelectorAll('.action-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (gameState !== 'play' || activeQuiz) return;
+        player.action = btn.dataset.action;
+        updateActionButtons();
+        Sound.click();
+      });
+    });
+
+    // 右側角色切換按鈕
+    UI.switchYangBtn.addEventListener('click', () => {
+      if (gameState !== 'play' || activeQuiz) return;
+      player.character = 'yang';
+      updateHUD();
+      Sound.click();
+    });
+    UI.switchYueBtn.addEventListener('click', () => {
+      if (gameState !== 'play' || activeQuiz) return;
+      player.character = 'yue';
+      updateHUD();
+      Sound.click();
+    });
+
+    // 螢幕方向鍵（支援滑鼠與觸控）
+    document.querySelectorAll('.dir-btn').forEach(btn => {
+      const dir = btn.dataset.dir;
+      const press = (e) => {
+        e.preventDefault();
+        input[dir] = true;
+        btn.classList.add('active-press');
+      };
+      const release = (e) => {
+        e.preventDefault();
+        input[dir] = false;
+        btn.classList.remove('active-press');
+      };
+      btn.addEventListener('mousedown', press);
+      btn.addEventListener('mouseup', release);
+      btn.addEventListener('mouseleave', release);
+      btn.addEventListener('touchstart', press, { passive: false });
+      btn.addEventListener('touchend', release, { passive: false });
+      btn.addEventListener('touchcancel', release, { passive: false });
+    });
+
+    // 鍵盤支援（WASD / 方向鍵 / 1-4 切換動作 / C 切換角色）
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') input.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.down = true;
+      if (gameState === 'play' && !activeQuiz) {
+        if (e.key === '1') { player.action = 'walk'; updateActionButtons(); }
+        if (e.key === '2') { player.action = 'stretch'; updateActionButtons(); }
+        if (e.key === '3') { player.action = 'squash'; updateActionButtons(); }
+        if (e.key === '4') { player.action = 'shrink'; updateActionButtons(); }
+        if (e.key === 'c' || e.key === 'C') {
+          player.character = player.character === 'yang' ? 'yue' : 'yang';
+          updateHUD();
+          Sound.click();
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') input.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.down = false;
+    });
+
+    // 啟動遊戲
+    window.onload = function () {
+      setScreen('cover');
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
